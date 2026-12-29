@@ -44,6 +44,8 @@ export class AidApiRepository implements IAidRepository {
     dto: CreateAidRequestDTO,
     _user: { id: string; name: string; role?: string }
   ): Promise<AidRequest> {
+    // Actor identity is derived from the authenticated session on the backend.
+    void _user;
     return apiRequest<AidRequest>("/api/aid/requests", {
       method: "POST",
       body: JSON.stringify(dto),
@@ -54,6 +56,7 @@ export class AidApiRepository implements IAidRepository {
     id: string,
     _officer: { id: string; name: string }
   ): Promise<AidRequest> {
+    void _officer;
     return apiRequest<AidRequest>(`/api/aid/requests/${encodeURIComponent(id)}`, {
       method: "PATCH",
       body: JSON.stringify({ action: "review" }),
@@ -64,6 +67,7 @@ export class AidApiRepository implements IAidRepository {
     id: string,
     _officer: { id: string; name: string }
   ): Promise<AidRequest> {
+    void _officer;
     return apiRequest<AidRequest>(`/api/aid/requests/${encodeURIComponent(id)}`, {
       method: "PATCH",
       body: JSON.stringify({ action: "verify" }),
@@ -75,6 +79,7 @@ export class AidApiRepository implements IAidRepository {
     reason: string,
     _officer: { id: string; name: string }
   ): Promise<AidRequest> {
+    void _officer;
     return apiRequest<AidRequest>(`/api/aid/requests/${encodeURIComponent(id)}`, {
       method: "PATCH",
       body: JSON.stringify({ action: "reject", reason }),
@@ -86,6 +91,7 @@ export class AidApiRepository implements IAidRepository {
     source: string,
     _officer: { id: string; name: string }
   ): Promise<AidRequest> {
+    void _officer;
     return apiRequest<AidRequest>(`/api/aid/requests/${encodeURIComponent(id)}`, {
       method: "PATCH",
       body: JSON.stringify({ action: "match", source }),
@@ -97,6 +103,7 @@ export class AidApiRepository implements IAidRepository {
     courier: string,
     _officer: { id: string; name: string }
   ): Promise<AidRequest> {
+    void _officer;
     return apiRequest<AidRequest>(`/api/aid/requests/${encodeURIComponent(id)}`, {
       method: "PATCH",
       body: JSON.stringify({ action: "assign", courier }),
@@ -107,6 +114,7 @@ export class AidApiRepository implements IAidRepository {
     id: string,
     _actor: { id: string; name: string }
   ): Promise<AidRequest> {
+    void _actor;
     return apiRequest<AidRequest>(`/api/aid/requests/${encodeURIComponent(id)}`, {
       method: "PATCH",
       body: JSON.stringify({ action: "start_delivery" }),
@@ -118,6 +126,7 @@ export class AidApiRepository implements IAidRepository {
     proofUrl?: string,
     _actor?: { id: string; name: string }
   ): Promise<AidRequest> {
+    void _actor;
     return apiRequest<AidRequest>(`/api/aid/requests/${encodeURIComponent(id)}`, {
       method: "PATCH",
       body: JSON.stringify({ action: "deliver", proofUrl }),
@@ -129,6 +138,7 @@ export class AidApiRepository implements IAidRepository {
     _user: { id: string; name: string },
     note?: string
   ): Promise<AidRequest> {
+    void _user;
     return apiRequest<AidRequest>(
       `/api/aid/requests/${encodeURIComponent(id)}/confirm`,
       {
@@ -143,6 +153,7 @@ export class AidApiRepository implements IAidRepository {
     note: string,
     _actor: { id: string; name: string }
   ): Promise<AidRequest> {
+    void _actor;
     return apiRequest<AidRequest>(
       `/api/aid/requests/${encodeURIComponent(id)}/issue`,
       {
@@ -162,6 +173,7 @@ export class AidApiRepository implements IAidRepository {
     dto: AddTrackingEventDTO,
     _actor: { id: string; name: string }
   ): Promise<AidTrackingEvent> {
+    void _actor;
     return apiRequest<AidTrackingEvent>("/api/aid/tracking", {
       method: "POST",
       body: JSON.stringify(dto),
