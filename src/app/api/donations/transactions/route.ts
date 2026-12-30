@@ -106,8 +106,8 @@ export async function POST(req: NextRequest) {
     if (!campaignId) {
       return apiFail("Kampanye donasi wajib dipilih.", "VALIDATION_ERROR", 400);
     }
-    if (!Number.isFinite(amount) || amount < 10000) {
-      return apiFail("Nominal donasi minimal Rp 10.000.", "VALIDATION_ERROR", 400);
+    if (!Number.isFinite(amount) || amount < 5000) {
+      return apiFail("Nominal donasi minimal Rp 5.000.", "VALIDATION_ERROR", 400);
     }
 
     const created = await createDonationTransaction(user, {
