@@ -53,6 +53,19 @@ export class AidMockRepository implements IAidRepository {
     return mockStore.rejectAidRequest(id, reason, officer);
   }
 
+  async requestAidInfo(
+    id: string,
+    note: string,
+    officer: { id: string; name: string }
+  ): Promise<AidRequest> {
+    const updated = await mockStore.rejectAidRequest(id, note, officer);
+    return {
+      ...updated,
+      status: "NEEDS_INFO",
+      rejectionReason: note,
+    };
+  }
+
   async matchAidRequest(
     id: string,
     source: string,

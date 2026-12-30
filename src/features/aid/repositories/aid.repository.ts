@@ -33,6 +33,11 @@ export interface IAidRepository {
     reason: string,
     officer: { id: string; name: string }
   ): Promise<AidRequest>;
+  requestAidInfo(
+    id: string,
+    note: string,
+    officer: { id: string; name: string }
+  ): Promise<AidRequest>;
   matchAidRequest(
     id: string,
     source: string,

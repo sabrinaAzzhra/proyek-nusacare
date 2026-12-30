@@ -14,6 +14,7 @@ import {
   getAidRequestDetail,
   matchAidRequestInDb,
   rejectAidRequestInDb,
+  requestAidInfoInDb,
   reviewAidRequestInDb,
   reviseAidRequestInDb,
   startAidDeliveryInDb,
@@ -128,7 +129,7 @@ export async function PATCH(
       return apiOk(res.data, "Permohonan bantuan berhasil dibatalkan.");
     }
 
-    if (["review", "verify", "reject", "match", "assign"].includes(action)) {
+    if (["review", "verify", "reject", "request_info", "match", "assign"].includes(action)) {
       if (!canManageAidWorkflow(user)) {
         return apiFail("Anda tidak memiliki izin verifikasi atau pengelolaan logistik.", "FORBIDDEN", 403);
       }
@@ -142,6 +143,15 @@ export async function PATCH(
         const updated = await verifyAidRequestInDb(id, user);
         if (!updated) return apiFail("Permohonan bantuan tidak ditemukan.", "NOT_FOUND", 404);
         return apiOk(updated, "Permohonan bantuan berhasil diverifikasi.");
+      }
+      if (action === "request_info") {
+        const note = (body.revisionNote || body.reason || "").trim();
+        if (!note) {
+          return apiFail("Catatan informasi tambahan / revisi wajib diisi.", "VALIDATION_ERROR", 400);
+        }
+        const updated = await requestAidInfoInDb(id, user, note);
+        if (!updated) return apiFail("Permohonan bantuan tidak ditemukan.", "NOT_FOUND", 404);
+        return apiOk(updated, "Permintaan revisi / informasi tambahan dikirim ke pemohon.");
       }
       if (action === "reject") {
         if (!body.reason?.trim()) {

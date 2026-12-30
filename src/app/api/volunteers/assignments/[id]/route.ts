@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import {
   apiFail,
   apiOk,
+  authorizeDbUser,
   handleCorsOptions,
   resolveAuthenticatedUser,
 } from "@/lib/api/http";
@@ -23,13 +24,31 @@ export async function PATCH(
     }
 
     const body = (await req.json().catch(() => ({}))) as {
-      action?: "CHECK_IN" | "CHECK_OUT" | "CANCEL";
+      action?:
+        | "CHECK_IN"
+        | "START"
+        | "CHECK_OUT"
+        | "CANCEL"
+        | "CHECKED_IN"
+        | "IN_PROGRESS"
+        | "CHECKED_OUT"
+        | "COMPLETED"
+        | "CANCELLED";
     };
     if (!body.action) {
       return apiFail("action (CHECK_IN / CHECK_OUT / CANCEL) wajib diisi.", "VALIDATION_ERROR", 400);
     }
 
-    const updated = await updateVolunteerAssignmentStatus(id, user.id, body.action);
+    const canManageAll =
+      user.role === "admin" ||
+      authorizeDbUser(user, "volunteer.manage").allowed ||
+      authorizeDbUser(user, "partner.volunteer").allowed;
+
+    const updated = await updateVolunteerAssignmentStatus(
+      id,
+      { id: user.id, canManageAll },
+      body.action
+    );
     if (!updated) {
       return apiFail("Penugasan tidak ditemukan.", "NOT_FOUND", 404);
     }

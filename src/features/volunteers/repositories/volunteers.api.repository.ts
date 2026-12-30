@@ -197,16 +197,23 @@ export class VolunteersApiRepository implements IVolunteersRepository {
     id: string,
     status: VolunteerAssignmentStatus
   ): Promise<VolunteerAssignment> {
-    const action =
-      status === "CHECKED_IN"
-        ? "CHECK_IN"
-        : status === "COMPLETED"
-        ? "CHECK_OUT"
-        : "CANCEL";
-    return apiRequest<VolunteerAssignment>("/api/volunteers/assignments", {
-      method: "PATCH",
-      body: JSON.stringify({ assignmentId: id, action }),
-    });
+    const actionMap: Record<VolunteerAssignmentStatus, string> = {
+      ASSIGNED: "CHECK_IN",
+      CHECKED_IN: "CHECK_IN",
+      IN_PROGRESS: "IN_PROGRESS",
+      CHECKED_OUT: "CHECKED_OUT",
+      COMPLETED: "COMPLETED",
+      NO_SHOW: "CANCEL",
+      CANCELLED: "CANCEL",
+    };
+    const action = actionMap[status] || status;
+    return apiRequest<VolunteerAssignment>(
+      `/api/volunteers/assignments/${encodeURIComponent(id)}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ action }),
+      }
+    );
   }
 
   async getSmartMatchRecommendations(): Promise<SmartMatchRecommendation[]> {

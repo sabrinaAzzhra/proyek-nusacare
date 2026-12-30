@@ -91,6 +91,16 @@ export function useAidRequests(filters?: {
     return res;
   };
 
+  const requestInfo = async (
+    id: string,
+    note: string,
+    officer: { id: string; name: string }
+  ) => {
+    const res = await aidRepository.requestAidInfo(id, note, officer);
+    await fetchRequests();
+    return res;
+  };
+
   const matchRequest = async (
     id: string,
     source: string,
@@ -156,6 +166,7 @@ export function useAidRequests(filters?: {
     reviewRequest,
     verifyRequest,
     rejectRequest,
+    requestInfo,
     matchRequest,
     assignDelivery,
     startDelivery,

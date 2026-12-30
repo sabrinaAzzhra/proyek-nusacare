@@ -1548,8 +1548,8 @@ export async function assignVolunteerInDb(
       source: officer.name,
       title: `Penugasan Relawan: ${opp?.taskTitle || dto.teamName || "Lapangan"}`,
       message: `Anda resmi ditugaskan di ${dto.location || opp?.location || "lokasi posko"} (${dto.teamName || "Regu Lapangan"}).`,
-      sourceType: "volunteer_assignment",
-      sourceId: id,
+      sourceType: dto.applicationId ? "volunteer_application" : "volunteer_assignment",
+      sourceId: dto.applicationId || id,
       deepLink: "/app/volunteer",
     });
   }
@@ -1563,17 +1563,16 @@ export async function assignVolunteerInDb(
 
 export async function cancelVolunteerApplication(appId: string, userId: string) {
   await ensureUserSchemaReady();
-  const rows = await query<Record<string, unknown>[]>(
-    "SELECT * FROM volunteer_applications WHERE id = ? AND user_id = ? LIMIT 1",
-    [appId, userId]
-  );
-  if (rows.length === 0) return null;
+  const existing = await getVolunteerApplicationById(appId);
+  if (!existing || existing.userId !== userId) return null;
   await updateRowSafe("volunteer_applications", "id", appId, { status: "CANCELLED" });
-  const updated = await query<Record<string, unknown>[]>(
-    "SELECT * FROM volunteer_applications WHERE id = ? LIMIT 1",
-    [appId]
-  );
-  return mapApplicationRow(updated[0]);
+  if (existing.status === "APPROVED" && existing.opportunityId) {
+    await query(
+      "UPDATE volunteer_opportunities SET quantity_approved = GREATEST(0, quantity_approved - 1), status = IF(status = 'FULL' AND GREATEST(0, quantity_approved - 1) < quantity_needed, 'OPEN', status) WHERE id = ?",
+      [existing.opportunityId]
+    );
+  }
+  return getVolunteerApplicationById(appId);
 }
 
 function mapAssignmentRow(r: Record<string, unknown>) {
@@ -1620,25 +1619,49 @@ export async function listVolunteerAssignments(userId?: string) {
 
 export async function updateVolunteerAssignmentStatus(
   assignmentId: string,
-  userId: string,
-  action: "CHECK_IN" | "CHECK_OUT" | "CANCEL"
+  actorOrUserId: string | { id: string; canManageAll?: boolean },
+  action:
+    | "CHECK_IN"
+    | "START"
+    | "CHECK_OUT"
+    | "CANCEL"
+    | "CHECKED_IN"
+    | "IN_PROGRESS"
+    | "CHECKED_OUT"
+    | "COMPLETED"
+    | "CANCELLED"
 ) {
   await ensureUserSchemaReady();
+  const actorId = typeof actorOrUserId === "string" ? actorOrUserId : actorOrUserId.id;
+  const canManageAll = typeof actorOrUserId === "object" && Boolean(actorOrUserId.canManageAll);
+
   const rows = await query<Record<string, unknown>[]>(
-    "SELECT * FROM volunteer_assignments WHERE id = ? AND volunteer_id = ? LIMIT 1",
-    [assignmentId, userId]
+    "SELECT * FROM volunteer_assignments WHERE id = ? LIMIT 1",
+    [assignmentId]
   );
   if (rows.length === 0) return null;
+  const existingRow = rows[0];
+  if (!canManageAll && String(existingRow.volunteer_id || "") !== actorId) {
+    return null;
+  }
 
+  const normalized = String(action || "").trim().toUpperCase();
   const updates: Record<string, unknown> = {};
-  if (action === "CHECK_IN") {
+  if (normalized === "CHECK_IN" || normalized === "CHECKED_IN") {
     updates.status = "CHECKED_IN";
     updates.check_in_time = new Date();
-  } else if (action === "CHECK_OUT") {
+  } else if (normalized === "START" || normalized === "IN_PROGRESS") {
+    updates.status = "IN_PROGRESS";
+  } else if (normalized === "CHECKED_OUT") {
+    updates.status = "CHECKED_OUT";
+    updates.check_out_time = new Date();
+  } else if (normalized === "CHECK_OUT" || normalized === "COMPLETE" || normalized === "COMPLETED") {
     updates.status = "COMPLETED";
     updates.check_out_time = new Date();
-  } else if (action === "CANCEL") {
+  } else if (normalized === "CANCEL" || normalized === "CANCELLED") {
     updates.status = "CANCELLED";
+  } else {
+    return null;
   }
 
   await updateRowSafe("volunteer_assignments", "id", assignmentId, updates);
@@ -1946,6 +1969,7 @@ export async function reviseAidRequestInDb(
     location_text: nextLocation,
     urgency_reason: nextUrgencyReason,
     attachment_url: body.attachmentUrl !== undefined ? body.attachmentUrl : existing.attachmentUrl || null,
+    rejection_reason: null,
     status: "SUBMITTED",
   });
 
@@ -2056,6 +2080,47 @@ export async function verifyAidRequestInDb(aidId: string, officer: Authenticated
     category: "Aid",
     title: "Permohonan Bantuan Diverifikasi",
     message: `Permohonan "${existing.category} (${existing.quantity} ${existing.unit})" telah disetujui petugas.`,
+    sourceType: "aid",
+    sourceId: aidId,
+    deepLink: `/app/aid/${aidId}`,
+  });
+
+  return getAidRequestDetail(aidId);
+}
+
+export async function requestAidInfoInDb(
+  aidId: string,
+  officer: AuthenticatedDbUser,
+  note: string
+) {
+  await ensureUserSchemaReady();
+  const existing = await getAidRequestDetail(aidId);
+  if (!existing) return null;
+
+  const cleanNote = note.trim() || "Mohon lengkapi rincian atau jumlah kebutuhan posko.";
+  await updateRowSafe("aid_requests", "id", aidId, {
+    status: "NEEDS_INFO",
+    rejection_reason: cleanNote,
+  });
+
+  await insertRowIgnoreSafe("aid_tracking", {
+    id: makeTrackingId("trk-inf"),
+    request_id: aidId,
+    incident_id: existing.incidentId,
+    status: "PLANNED",
+    event_label: "Perlu Informasi Tambahan / Revisi",
+    current_location: existing.location,
+    actor: officer.name,
+    note: cleanNote,
+    event_timestamp: new Date(),
+  });
+
+  await createUserNotification({
+    userId: existing.requesterId,
+    category: "Aid",
+    priority: "HIGH",
+    title: "Permohonan Bantuan Perlu Revisi",
+    message: `Permohonan "${existing.category}" memerlukan perbaikan data: ${cleanNote}`,
     sourceType: "aid",
     sourceId: aidId,
     deepLink: `/app/aid/${aidId}`,

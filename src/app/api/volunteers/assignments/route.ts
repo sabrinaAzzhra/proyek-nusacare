@@ -101,15 +101,29 @@ export async function PATCH(req: NextRequest) {
 
     const body = (await req.json().catch(() => ({}))) as {
       assignmentId?: string;
-      action?: "CHECK_IN" | "CHECK_OUT" | "CANCEL";
+      action?:
+        | "CHECK_IN"
+        | "START"
+        | "CHECK_OUT"
+        | "CANCEL"
+        | "CHECKED_IN"
+        | "IN_PROGRESS"
+        | "CHECKED_OUT"
+        | "COMPLETED"
+        | "CANCELLED";
     };
     if (!body.assignmentId || !body.action) {
       return apiFail("assignmentId dan action wajib diisi.", "VALIDATION_ERROR", 400);
     }
 
+    const canManageAll =
+      user.role === "admin" ||
+      authorizeDbUser(user, "volunteer.manage").allowed ||
+      authorizeDbUser(user, "partner.volunteer").allowed;
+
     const updated = await updateVolunteerAssignmentStatus(
       body.assignmentId,
-      user.id,
+      { id: user.id, canManageAll },
       body.action
     );
     if (!updated) {

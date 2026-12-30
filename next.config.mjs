@@ -4,6 +4,16 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  async rewrites() {
+    return {
+      fallback: [
+        {
+          source: "/uploads/:folder/:filename",
+          destination: "/api/uploads/:folder/:filename",
+        },
+      ],
+    };
+  },
 };
 
 export default nextConfig;

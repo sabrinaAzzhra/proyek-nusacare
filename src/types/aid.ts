@@ -21,6 +21,7 @@ export type AidUrgency = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
 export type AidRequestStatus =
   | "SUBMITTED"
   | "UNDER_REVIEW"
+  | "NEEDS_INFO"
   | "VERIFIED"
   | "MATCHED"
   | "ASSIGNED"

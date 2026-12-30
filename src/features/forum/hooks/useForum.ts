@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useAutoSync } from "@/lib/hooks/useAutoSync";
 import { forumRepository } from "../repositories";
 import {
   ForumPost,
@@ -33,9 +34,11 @@ export function useForumPosts(filters?: {
   const filterSearch = filters?.search;
   const filterIncludeHidden = filters?.includeHidden;
 
-  const fetchPosts = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
+  const fetchPosts = useCallback(async (silent = false) => {
+    if (!silent) {
+      setIsLoading(true);
+      setError(null);
+    }
     try {
       const data = await forumRepository.getPosts({
         category: filterCategory,
@@ -45,16 +48,24 @@ export function useForumPosts(filters?: {
       });
       setPosts(data);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Gagal memuat postingan forum.";
-      setError(msg);
+      if (!silent) {
+        const msg = err instanceof Error ? err.message : "Gagal memuat postingan forum.";
+        setError(msg);
+      }
     } finally {
-      setIsLoading(false);
+      if (!silent) {
+        setIsLoading(false);
+      }
     }
   }, [filterCategory, filterIncidentId, filterSearch, filterIncludeHidden]);
 
   useEffect(() => {
     fetchPosts();
   }, [fetchPosts]);
+
+  useAutoSync(() => fetchPosts(true));
+
+  const refreshPosts = useCallback(() => fetchPosts(false), [fetchPosts]);
 
   const createPost = async (dto: CreateForumPostDTO) => {
     if (!user) {
@@ -83,7 +94,7 @@ export function useForumPosts(filters?: {
     isLoading,
     error,
     createPost,
-    refresh: fetchPosts,
+    refresh: refreshPosts,
   };
 }
 
@@ -95,10 +106,12 @@ export function useForumPost(id: string) {
   const { user } = useAuth();
   const { showToast } = useToast();
 
-  const fetchData = useCallback(async () => {
+  const fetchData = useCallback(async (silent = false) => {
     if (!id) return;
-    setIsLoading(true);
-    setError(null);
+    if (!silent) {
+      setIsLoading(true);
+      setError(null);
+    }
     try {
       const fetchedPost = await forumRepository.getPostById(id);
       if (!fetchedPost) {
@@ -110,16 +123,24 @@ export function useForumPost(id: string) {
         setComments(fetchedComments);
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Gagal memuat detail postingan.";
-      setError(msg);
+      if (!silent) {
+        const msg = err instanceof Error ? err.message : "Gagal memuat detail postingan.";
+        setError(msg);
+      }
     } finally {
-      setIsLoading(false);
+      if (!silent) {
+        setIsLoading(false);
+      }
     }
   }, [id]);
 
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  useAutoSync(() => fetchData(true), { enabled: Boolean(id) });
+
+  const refreshPost = useCallback(() => fetchData(false), [fetchData]);
 
   const addComment = async (content: string) => {
     if (!user) {
@@ -177,7 +198,7 @@ export function useForumPost(id: string) {
     error,
     addComment,
     reportContent,
-    refresh: fetchData,
+    refresh: refreshPost,
   };
 }
 
@@ -195,9 +216,11 @@ export function useForumModeration(filters?: {
   const filterStatus = filters?.status;
   const filterTargetType = filters?.targetType;
 
-  const fetchModerationData = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
+  const fetchModerationData = useCallback(async (silent = false) => {
+    if (!silent) {
+      setIsLoading(true);
+      setError(null);
+    }
     try {
       const data = await forumRepository.getReports({
         status: filterStatus,
@@ -207,16 +230,24 @@ export function useForumModeration(filters?: {
       const logs = await forumRepository.getAuditLogs();
       setAuditLogs(logs);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Gagal memuat antrean moderasi.";
-      setError(msg);
+      if (!silent) {
+        const msg = err instanceof Error ? err.message : "Gagal memuat antrean moderasi.";
+        setError(msg);
+      }
     } finally {
-      setIsLoading(false);
+      if (!silent) {
+        setIsLoading(false);
+      }
     }
   }, [filterStatus, filterTargetType]);
 
   useEffect(() => {
     fetchModerationData();
   }, [fetchModerationData]);
+
+  useAutoSync(() => fetchModerationData(true));
+
+  const refreshModeration = useCallback(() => fetchModerationData(false), [fetchModerationData]);
 
   const moderateContent = async (
     reportId: string,
@@ -255,6 +286,6 @@ export function useForumModeration(filters?: {
     isLoading,
     error,
     moderateContent,
-    refresh: fetchModerationData,
+    refresh: refreshModeration,
   };
 }

@@ -29,6 +29,7 @@ export interface AidDetailModalProps {
   currentUserId?: string;
   onVerify?: (id: string) => Promise<unknown>;
   onReject?: (id: string, reason: string) => Promise<unknown>;
+  onRequestInfo?: (id: string, note: string) => Promise<unknown>;
   onMatch?: (id: string, source: string) => Promise<unknown>;
   onAssign?: (id: string, courier: string) => Promise<unknown>;
   onStartDelivery?: (id: string) => Promise<unknown>;
@@ -45,6 +46,7 @@ export function AidDetailModal({
   currentUserId,
   onVerify,
   onReject,
+  onRequestInfo,
   onMatch,
   onAssign,
   onStartDelivery,
@@ -57,7 +59,7 @@ export function AidDetailModal({
   );
 
   const [activeAction, setActiveAction] = useState<
-    "none" | "reject" | "match" | "assign" | "deliver" | "confirm" | "issue"
+    "none" | "reject" | "request_info" | "match" | "assign" | "deliver" | "confirm" | "issue"
   >("none");
   const [actionInput, setActionInput] = useState("");
   const [proofInput, setProofInput] = useState("");
@@ -99,6 +101,9 @@ export function AidDetailModal({
       if (activeAction === "reject" && onReject) {
         if (!actionInput.trim()) throw new Error("Alasan penolakan wajib diisi.");
         await onReject(request.id, actionInput.trim());
+      } else if (activeAction === "request_info" && onRequestInfo) {
+        if (!actionInput.trim()) throw new Error("Catatan informasi tambahan / revisi wajib diisi.");
+        await onRequestInfo(request.id, actionInput.trim());
       } else if (activeAction === "match" && onMatch) {
         if (!actionInput.trim()) throw new Error("Nama gudang / sumber alokasi logistik wajib diisi.");
         await onMatch(request.id, actionInput.trim());
@@ -253,6 +258,7 @@ export function AidDetailModal({
                 <div className="rounded-xl border border-nc-pink-200 bg-nc-pink-50/40 p-4 space-y-3 text-xs">
                   <h4 className="font-bold text-nc-navy">
                     {activeAction === "reject" && "Tolak Permohonan Bantuan"}
+                    {activeAction === "request_info" && "Minta Revisi / Informasi Tambahan"}
                     {activeAction === "match" && "Alokasikan Sumber Bantuan (Gudang/Posko)"}
                     {activeAction === "assign" && "Tugaskan Kurir / Petugas Pengiriman"}
                     {activeAction === "deliver" && "Konfirmasi Bantuan Tiba di Lokasi"}
@@ -275,6 +281,7 @@ export function AidDetailModal({
                     <div className="space-y-1.5">
                       <label className="text-slate-600 font-medium">
                         {activeAction === "reject" && "Alasan Penolakan:"}
+                        {activeAction === "request_info" && "Rincian Revisi / Data yang Diminta:"}
                         {activeAction === "match" && "Nama Posko / Gudang Sumber Logistik:"}
                         {activeAction === "assign" && "Nama Lengkap Kurir / Tim Lapangan:"}
                         {activeAction === "confirm" && "Catatan Penerimaan (Kondisi bantuan, dll):"}
@@ -318,7 +325,10 @@ export function AidDetailModal({
                 ((isRequester || !isOfficer) && request.status === "DELIVERED" && onConfirmReceived) ||
                 (request.status === "IN_DELIVERY" && onReportIssue)) && (
                 <div className="flex flex-wrap gap-2">
-                  {isOfficer && request.status === "SUBMITTED" && (
+                  {isOfficer &&
+                    (request.status === "SUBMITTED" ||
+                      request.status === "UNDER_REVIEW" ||
+                      request.status === "NEEDS_INFO") && (
                     <>
                       {onVerify && (
                         <Button
@@ -337,6 +347,16 @@ export function AidDetailModal({
                           leftIcon={<ShieldCheck className="h-4 w-4" />}
                         >
                           Verifikasi Permohonan
+                        </Button>
+                      )}
+                      {onRequestInfo && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setActiveAction("request_info")}
+                          className="text-amber-700 border-amber-300 hover:bg-amber-50"
+                        >
+                          Minta Revisi
                         </Button>
                       )}
                       {onReject && (

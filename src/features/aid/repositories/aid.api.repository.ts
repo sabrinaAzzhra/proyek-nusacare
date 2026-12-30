@@ -86,6 +86,18 @@ export class AidApiRepository implements IAidRepository {
     });
   }
 
+  async requestAidInfo(
+    id: string,
+    note: string,
+    _officer: { id: string; name: string }
+  ): Promise<AidRequest> {
+    void _officer;
+    return apiRequest<AidRequest>(`/api/aid/requests/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ action: "request_info", revisionNote: note }),
+    });
+  }
+
   async matchAidRequest(
     id: string,
     source: string,

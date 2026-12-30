@@ -31,6 +31,7 @@ export default function OfficerAidManagementPage() {
     createRequest,
     verifyRequest: verifyAidRequest,
     rejectRequest: rejectAidRequest,
+    requestInfo: requestAidInfo,
     matchRequest: matchAidRequest,
     assignDelivery: assignAidDelivery,
     startDelivery,
@@ -59,7 +60,7 @@ export default function OfficerAidManagementPage() {
 
     // Tab category filtering
     if (activeTab === "verification") {
-      if (req.status !== "SUBMITTED" && req.status !== "UNDER_REVIEW") return false;
+      if (req.status !== "SUBMITTED" && req.status !== "UNDER_REVIEW" && req.status !== "NEEDS_INFO") return false;
     } else if (activeTab === "matching") {
       if (req.status !== "VERIFIED") return false;
     } else if (activeTab === "distribution") {
@@ -138,7 +139,7 @@ export default function OfficerAidManagementPage() {
             {
               id: "verification",
               label: "Perlu Verifikasi",
-              count: requests.filter((r) => r.status === "SUBMITTED" || r.status === "UNDER_REVIEW").length,
+              count: requests.filter((r) => r.status === "SUBMITTED" || r.status === "UNDER_REVIEW" || r.status === "NEEDS_INFO").length,
             },
             {
               id: "matching",
@@ -186,6 +187,7 @@ export default function OfficerAidManagementPage() {
               { value: "ALL", label: "Semua Status" },
               { value: "SUBMITTED", label: "Diajukan (Submitted)" },
               { value: "UNDER_REVIEW", label: "Dalam Tinjauan (Under Review)" },
+              { value: "NEEDS_INFO", label: "Perlu Revisi / Info (Needs Info)" },
               { value: "VERIFIED", label: "Terverifikasi (Verified)" },
               { value: "MATCHED", label: "Dialokasikan (Matched)" },
               { value: "ASSIGNED", label: "Ditugaskan (Assigned)" },
@@ -290,11 +292,15 @@ export default function OfficerAidManagementPage() {
         <AidDetailModal
           isOpen={!!selectedAidForDetail}
           onClose={() => setSelectedAidForDetail(null)}
-          request={selectedAidForDetail}
+          request={requests.find((r) => r.id === selectedAidForDetail.id) || selectedAidForDetail}
           isOfficer={canManageAid}
           currentUserId={user?.id}
           onVerify={async (id) => {
             await verifyAidRequest(id, { id: user?.id || "off-01", name: user?.name || "Officer" });
+            await refresh();
+          }}
+          onRequestInfo={async (id, note) => {
+            await requestAidInfo(id, note, { id: user?.id || "off-01", name: user?.name || "Officer" });
             await refresh();
           }}
           onReject={async (id, reason) => {

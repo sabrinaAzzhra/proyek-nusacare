@@ -38,6 +38,7 @@ export default function OfficerDonationsPage() {
   const {
     campaigns,
     isLoading: isCampaignsLoading,
+    refresh: refreshCampaigns,
     createCampaign,
     updateCampaign,
     addCampaignUpdate,
@@ -758,8 +759,11 @@ export default function OfficerDonationsPage() {
           onVerify={async (txId, decision, note) => {
             await verifyTransaction(txId, decision, note, officerActor);
             await refreshLedger();
+            await refreshCampaigns();
           }}
-          onRefresh={refreshLedger}
+          onRefresh={async () => {
+            await Promise.all([refreshLedger(), refreshCampaigns()]);
+          }}
         />
       )}
 

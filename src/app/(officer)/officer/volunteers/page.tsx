@@ -467,6 +467,16 @@ export default function OfficerVolunteersPage() {
                   </div>
 
                   <div className="rounded-lg bg-nc-surface border border-nc-border p-2.5 text-xs space-y-1">
+                    {app.userEmail && (
+                      <p className="text-nc-gray">
+                        <strong className="text-nc-navy">Email:</strong> {app.userEmail}
+                      </p>
+                    )}
+                    {app.userPhone && (
+                      <p className="text-nc-gray">
+                        <strong className="text-nc-navy">No. HP:</strong> {app.userPhone}
+                      </p>
+                    )}
                     <p className="text-nc-gray">
                       <strong className="text-nc-navy">Keahlian:</strong>{" "}
                       {app.profileSnapshot.skills.join(", ") || "-"}
@@ -781,20 +791,38 @@ export default function OfficerVolunteersPage() {
             )}
 
             <div className="rounded-xl bg-nc-surface border border-nc-border p-3 space-y-1.5">
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-2">
                 <span className="text-nc-gray">Posisi yang Diajukan:</span>
-                <span className="font-bold text-nc-navy">{selectedApp.opportunityTitle}</span>
+                <span className="font-bold text-nc-navy text-right">{selectedApp.opportunityTitle}</span>
               </div>
-              <div className="flex justify-between">
+              {selectedApp.userEmail && (
+                <div className="flex justify-between gap-2">
+                  <span className="text-nc-gray">Email:</span>
+                  <span className="font-medium text-nc-navy">{selectedApp.userEmail}</span>
+                </div>
+              )}
+              {selectedApp.userPhone && (
+                <div className="flex justify-between gap-2">
+                  <span className="text-nc-gray">Nomor HP:</span>
+                  <span className="font-medium text-nc-navy">{selectedApp.userPhone}</span>
+                </div>
+              )}
+              <div className="flex justify-between gap-2">
                 <span className="text-nc-gray">Keahlian:</span>
-                <span className="font-semibold text-nc-navy">
+                <span className="font-semibold text-nc-navy text-right">
                   {selectedApp.profileSnapshot.skills.join(", ") || "Umum"}
                 </span>
               </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-2">
                 <span className="text-nc-gray">Ketersediaan:</span>
-                <span>{selectedApp.profileSnapshot.availability}</span>
+                <span className="text-right">{selectedApp.profileSnapshot.availability}</span>
               </div>
+              {selectedApp.profileSnapshot.emergencyContact && (
+                <div className="flex justify-between gap-2">
+                  <span className="text-nc-gray">Kontak Darurat:</span>
+                  <span className="text-right">{selectedApp.profileSnapshot.emergencyContact}</span>
+                </div>
+              )}
               {selectedApp.profileSnapshot.experience && (
                 <div className="pt-1 border-t border-nc-border/60">
                   <span className="text-nc-gray block">Pengalaman:</span>

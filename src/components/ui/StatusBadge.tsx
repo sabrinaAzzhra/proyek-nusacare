@@ -27,7 +27,8 @@ function getStatusConfig(status: AnyStatus, customLabel?: string): {
     case "UNDER_VERIFICATION":
       return { variant: "pending", label: customLabel || "Verifikasi Petugas" };
     case "NEEDS_MORE_INFORMATION":
-      return { variant: "warning", label: customLabel || "Perlu Bukti Tambahan" };
+    case "NEEDS_INFO":
+      return { variant: "warning", label: customLabel || "Perlu Informasi / Revisi" };
     case "EVIDENCE_SUBMITTED":
       return { variant: "info", label: customLabel || "Bukti Dikirim" };
     case "VERIFIED":
