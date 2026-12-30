@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { MobileShell } from "@/components/layout/MobileShell";
 import { Button } from "@/components/ui/Button";
 import { SearchInput } from "@/components/ui/SearchInput";
@@ -14,7 +14,8 @@ import { PlusCircle } from "lucide-react";
 
 export default function UserAidDiscoveryPage() {
   const { user } = useAuth();
-  const userId = user?.id || "user-1";
+  const userId = user?.id || "";
+  const aidFilters = useMemo(() => ({ requesterId: userId || "__pending__" }), [userId]);
 
   const {
     requests,
@@ -23,13 +24,18 @@ export default function UserAidDiscoveryPage() {
     createRequest,
     confirmReceived,
     reportIssue,
-  } = useAidRequests();
+  } = useAidRequests(aidFilters);
 
   const [search, setSearch] = useState("");
   const [selectedAidForDetail, setSelectedAidForDetail] = useState<AidRequest | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
-  const filteredRequests = requests.filter((r) => {
+  const myRequests = useMemo(
+    () => (!userId ? [] : requests.filter((r) => r.requesterId === userId)),
+    [requests, userId]
+  );
+
+  const filteredRequests = myRequests.filter((r) => {
     if (search.trim()) {
       const q = search.toLowerCase();
       return (
@@ -42,17 +48,17 @@ export default function UserAidDiscoveryPage() {
   });
 
   return (
-    <MobileShell title="Bantuan Logistik">
+    <MobileShell title="Permohonan Bantuan Saya">
       <div className="mx-auto max-w-4xl space-y-5 pb-16 text-left">
         {/* Clean Minimalist Header Banner */}
         <div className="rounded-2xl border border-slate-200/90 bg-white px-5 py-4 sm:px-6 sm:py-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="max-w-xl space-y-1">
               <h1 className="text-lg sm:text-xl font-bold tracking-tight text-nc-navy">
-                Distribusi Logistik Darurat
+                Permohonan Bantuan Saya
               </h1>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Pantau penyaluran bantuan makanan, obat, tenda, dan air bersih untuk warga terdampak bencana secara transparan dan akuntabel.
+                Pantau pengajuan bantuan logistik Anda, status verifikasi, tindak lanjut pengiriman posko, serta konfirmasi penerimaan.
               </p>
             </div>
 

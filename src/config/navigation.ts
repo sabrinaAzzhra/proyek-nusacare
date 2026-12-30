@@ -40,32 +40,26 @@ export const USER_BOTTOM_NAV_ITEMS: NavItem[] = [
  */
 export const USER_NAV_GROUPS: NavGroup[] = [
   {
+    groupTitle: "DASHBOARD",
     items: [{ title: "Dashboard", href: "/app", iconName: "LayoutDashboard" }],
   },
   {
-    groupTitle: "EXPLORE",
-    items: [
-      { title: "Disaster Map", href: "/app/map", iconName: "Map" },
-      { title: "Kasus Bencana", href: "/app/incidents", iconName: "AlertTriangle" },
-      { title: "Donasi", href: "/app/donations", iconName: "Heart" },
-      { title: "Relawan", href: "/app/volunteer", iconName: "Users" },
-      { title: "Forum", href: "/app/forum", iconName: "MessagesSquare" },
-    ],
-  },
-  {
-    groupTitle: "MY ACTIVITY",
+    groupTitle: "AKTIVITAS SAYA",
     items: [
       { title: "Laporan Saya", href: "/app/reports", iconName: "FileText" },
+      { title: "Donasi Saya", href: "/app/donations", iconName: "Heart" },
+      { title: "Relawan", href: "/app/volunteer", iconName: "Users" },
       { title: "Permohonan Bantuan", href: "/app/aid", iconName: "Package" },
       { title: "Forum Saya", href: "/app/activity?tab=forum", iconName: "MessageCircle" },
     ],
   },
   {
-    groupTitle: "ACCOUNT",
+    groupTitle: "AKUN",
     items: [
       { title: "Notifications", href: "/app/notifications", iconName: "Bell" },
       { title: "Profile", href: "/app/profile", iconName: "User" },
       { title: "Settings", href: "/app/settings", iconName: "Settings" },
+      { title: "Logout", href: "#logout", iconName: "LogOut" },
     ],
   },
 ];

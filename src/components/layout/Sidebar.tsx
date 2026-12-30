@@ -207,13 +207,36 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps = {}
 
               <nav className="space-y-0.5">
                 {visibleItems.map((item) => {
-                  const isActive = checkNavActive(item.href, pathname || "");
+                  const isLogoutItem = item.href === "#logout";
+                  const isActive = !isLogoutItem && checkNavActive(item.href, pathname || "");
 
                   // Dynamic icon resolution from lucide
                   const IconComponent =
                     (Icons as unknown as Record<string, React.ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>>)[
                       item.iconName
                     ] || Icons.Circle;
+
+                  if (isLogoutItem) {
+                    return (
+                      <button
+                        key={item.title}
+                        type="button"
+                        onClick={() => {
+                          if (isMobile && onMobileClose) onMobileClose();
+                          handleLogout();
+                        }}
+                        className="group w-full flex items-center justify-between rounded-xl px-3 py-2.5 text-[13px] font-semibold text-slate-600 hover:bg-red-50 hover:text-nc-critical transition-all duration-150 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nc-critical"
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <IconComponent
+                            className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-nc-critical transition-colors"
+                            aria-hidden="true"
+                          />
+                          <span className="truncate">{item.title}</span>
+                        </div>
+                      </button>
+                    );
+                  }
 
                   return (
                     <Link
@@ -266,6 +289,33 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps = {}
             </div>
           );
         })}
+
+        {role === "user" && (
+          <div className="pt-3 border-t border-slate-100 space-y-1.5">
+            <p className="px-3 text-[10px] font-bold tracking-[0.08em] text-slate-400 uppercase">
+              Akses Publik
+            </p>
+            <div className="flex flex-wrap gap-1.5 px-2">
+              {[
+                { label: "Disaster Map", href: "/map" },
+                { label: "Campaign", href: "/campaigns" },
+                { label: "Relawan Publik", href: "/volunteers" },
+                { label: "Forum Publik", href: "/forum" },
+              ].map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => {
+                    if (isMobile && onMobileClose) onMobileClose();
+                  }}
+                  className="rounded-lg border border-slate-200/80 bg-slate-50/70 px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:border-nc-pink-300 hover:text-nc-pink-600 transition-colors"
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Footer / User Profile section */}

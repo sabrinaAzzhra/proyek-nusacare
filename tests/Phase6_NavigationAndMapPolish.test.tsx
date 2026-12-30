@@ -17,6 +17,7 @@ import { AuthProvider } from "@/lib/auth/AuthContext";
 // Mock next/navigation router
 const mockPush = vi.fn();
 const mockBack = vi.fn();
+const mockUsePathname = vi.fn(() => "/app/incidents");
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -25,7 +26,7 @@ vi.mock("next/navigation", () => ({
     back: mockBack,
     prefetch: vi.fn(),
   }),
-  usePathname: () => "/app/incidents",
+  usePathname: () => mockUsePathname(),
   useSearchParams: () => new URLSearchParams(),
   useParams: () => ({}),
 }));
@@ -181,20 +182,21 @@ describe("Phase 6: Navigation, Back Fallback, & Map Polish", () => {
 
   // 5. Sidebar Active Item State Precision
   describe("Sidebar Active Item State Precision", () => {
-    it("highlights only Kasus Bencana and NOT Dashboard when path is /app/incidents", () => {
+    it("highlights only Laporan Saya and NOT Dashboard when path is /app/reports", () => {
+      mockUsePathname.mockReturnValue("/app/reports");
       render(
         <AuthProvider>
           <Sidebar />
         </AuthProvider>
       );
 
-      const dashboardLinks = screen.getAllByRole("link", { name: /Dashboard/i });
-      const incidentLinks = screen.getAllByRole("link", { name: /Kasus Bencana/i });
+      const dashboardLinks = screen.getAllByRole("link", { name: /^Dashboard$/i });
+      const reportLinks = screen.getAllByRole("link", { name: /Laporan Saya/i });
 
       // Dashboard link MUST NOT have the active gradient class
       expect(dashboardLinks[0].className).not.toContain("bg-nc-gradient");
-      // Kasus Bencana link MUST have the active gradient class
-      expect(incidentLinks[0].className).toContain("bg-nc-gradient");
+      // Laporan Saya link MUST have the active gradient class
+      expect(reportLinks[0].className).toContain("bg-nc-gradient");
     });
   });
 });

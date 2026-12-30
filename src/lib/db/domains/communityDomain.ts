@@ -25,7 +25,11 @@ import {
 } from "@/types/forum";
 import { isoString, parseArray } from "./shared";
 
-function mapForumPostRow(r: Record<string, unknown>, likedIds: Set<string>) {
+function mapForumPostRow(
+  r: Record<string, unknown>,
+  likedIds: Set<string>,
+  commentedIds: Set<string> = new Set<string>()
+) {
   const id = String(r.id);
   return {
     id,
@@ -46,6 +50,7 @@ function mapForumPostRow(r: Record<string, unknown>, likedIds: Set<string>) {
     likesCount: Number(r.upvotes || 0),
     commentsCount: Number(r.comments_count || 0),
     isLikedByMe: likedIds.has(id),
+    isCommentedByMe: commentedIds.has(id),
     status: String(r.status || "PUBLISHED"),
     createdAt: isoString(r.created_at),
     updatedAt: isoString(r.updated_at || r.created_at),
@@ -93,15 +98,23 @@ export async function listForumPosts(params?: {
   const rows = await query<Record<string, unknown>[]>(sql);
 
   const likedIds = new Set<string>();
+  const commentedIds = new Set<string>();
   if (params?.currentUserId) {
-    const likes = await query<{ post_id: string }[]>(
-      "SELECT post_id FROM forum_likes WHERE user_id = ?",
-      [params.currentUserId]
-    );
+    const [likes, comments] = await Promise.all([
+      query<{ post_id: string }[]>(
+        "SELECT post_id FROM forum_likes WHERE user_id = ?",
+        [params.currentUserId]
+      ),
+      query<{ post_id: string }[]>(
+        "SELECT DISTINCT post_id FROM forum_comments WHERE author_id = ? AND (status IS NULL OR status != 'REMOVED')",
+        [params.currentUserId]
+      ),
+    ]);
     for (const l of likes) likedIds.add(String(l.post_id));
+    for (const c of comments) commentedIds.add(String(c.post_id));
   }
 
-  let items = rows.map((r) => mapForumPostRow(r, likedIds));
+  let items = rows.map((r) => mapForumPostRow(r, likedIds, commentedIds));
 
   if (params?.category && params.category !== "ALL" && params.category !== "SEMUA") {
     const requested = params.category.toUpperCase();
@@ -143,12 +156,20 @@ export async function getForumPostDetail(
   if (rows.length === 0) return null;
 
   const likedIds = new Set<string>();
+  const commentedIds = new Set<string>();
   if (currentUserId) {
-    const likes = await query<{ post_id: string }[]>(
-      "SELECT post_id FROM forum_likes WHERE post_id = ? AND user_id = ?",
-      [postId, currentUserId]
-    );
+    const [likes, userComments] = await Promise.all([
+      query<{ post_id: string }[]>(
+        "SELECT post_id FROM forum_likes WHERE post_id = ? AND user_id = ?",
+        [postId, currentUserId]
+      ),
+      query<{ post_id: string }[]>(
+        "SELECT post_id FROM forum_comments WHERE post_id = ? AND author_id = ? AND (status IS NULL OR status != 'REMOVED') LIMIT 1",
+        [postId, currentUserId]
+      ),
+    ]);
     if (likes.length > 0) likedIds.add(postId);
+    if (userComments.length > 0) commentedIds.add(postId);
   }
 
   const commentSql = includeHidden
@@ -157,7 +178,7 @@ export async function getForumPostDetail(
   const commentRows = await query<Record<string, unknown>[]>(commentSql, [postId]);
 
   return {
-    post: mapForumPostRow(rows[0], likedIds),
+    post: mapForumPostRow(rows[0], likedIds, commentedIds),
     comments: commentRows.map(mapForumCommentRow),
   };
 }

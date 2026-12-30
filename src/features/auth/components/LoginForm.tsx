@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/AuthContext";
@@ -20,6 +20,31 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [redirectReasonMessage, setRedirectReasonMessage] = useState<string | null>(null);
+  const [nextPath, setNextPath] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    const reason = sp.get("reason");
+    const next = sp.get("next");
+    if (next && next.startsWith("/") && !next.startsWith("//")) {
+      setNextPath(next);
+    }
+    if (reason === "forum_interaction") {
+      setRedirectReasonMessage(
+        "Silakan masuk terlebih dahulu untuk membuat diskusi, berkomentar, atau melaporkan konten forum."
+      );
+    } else if (reason === "report_required") {
+      setRedirectReasonMessage(
+        "Silakan masuk terlebih dahulu untuk mengirim laporan bencana, berdonasi, mendaftar relawan, atau mengajukan bantuan."
+      );
+    } else if (reason === "auth_required") {
+      setRedirectReasonMessage(
+        "Aktivitas ini memerlukan akun terautentikasi. Silakan masuk atau daftar terlebih dahulu."
+      );
+    }
+  }, []);
 
   // Production Login Submission
   const handleSubmit = async (e: React.FormEvent) => {
@@ -84,7 +109,20 @@ export function LoginForm() {
       );
 
       setIsSubmitting(false);
-      router.push(data.destination || (targetRole === "admin" ? "/admin" : targetRole === "officer" ? "/officer" : targetRole === "partner" ? "/partner" : "/app"));
+      const roleDest =
+        data.destination ||
+        (targetRole === "admin"
+          ? "/admin"
+          : targetRole === "officer"
+          ? "/officer"
+          : targetRole === "partner"
+          ? "/partner"
+          : "/app");
+      const safeNext =
+        targetRole === "user" && nextPath && nextPath.startsWith("/app")
+          ? nextPath
+          : null;
+      router.push(safeNext || roleDest);
     } catch {
       // Only allow isolated mock fallback during Vitest unit tests
       if (process.env.NODE_ENV !== "test") {
@@ -222,6 +260,16 @@ export function LoginForm() {
                 Buka Beranda
               </Button>
             </div>
+          </div>
+        )}
+
+        {redirectReasonMessage && !error && (
+          <div
+            role="status"
+            className="mb-4 flex items-start gap-2.5 rounded-xl border border-nc-blue-200 bg-nc-blue-50/80 p-3.5 text-xs text-nc-navy"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0 text-nc-blue-600 mt-0.5" />
+            <span>{redirectReasonMessage}</span>
           </div>
         )}
 

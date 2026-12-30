@@ -1078,7 +1078,7 @@ export async function requestMoreInfoForReport(
 
 export async function getUserDashboardSummary(user?: AuthenticatedDbUser | null) {
   await ensureUserSchemaReady();
-  const userId = user?.id || "user-1";
+  const userId = user?.id || "";
 
   const [
     incidents,
@@ -1091,21 +1091,43 @@ export async function getUserDashboardSummary(user?: AuthenticatedDbUser | null)
     aidRows,
     notifRows,
     forumRows,
+    forumCommentsRows,
+    forumLikesRows,
     campRows,
     oppRows,
   ] = await Promise.all([
     listIncidents(),
     query<Record<string, unknown>[]>(
-      "SELECT * FROM emergency_alerts WHERE status IN ('SENT','UPDATED','APPROVED') ORDER BY sent_at DESC, created_at DESC LIMIT 5"
+      "SELECT * FROM emergency_alerts WHERE status IN ('SENT','UPDATED','APPROVED') ORDER BY created_at DESC LIMIT 5"
     ),
     listOfficialUpdates(),
-    query<Record<string, unknown>[]>("SELECT id, status FROM disaster_reports WHERE reporter_id = ?", [userId]),
-    query<Record<string, unknown>[]>("SELECT id, amount, status FROM donation_transactions WHERE donor_id = ?", [userId]),
-    query<Record<string, unknown>[]>("SELECT id, status FROM volunteer_applications WHERE user_id = ?", [userId]),
-    query<Record<string, unknown>[]>("SELECT id, status FROM volunteer_assignments WHERE volunteer_id = ?", [userId]),
-    query<Record<string, unknown>[]>("SELECT id, status FROM aid_requests WHERE requester_id = ?", [userId]),
-    query<Record<string, unknown>[]>("SELECT id FROM notifications WHERE user_id = ? AND status = 'UNREAD'", [userId]),
-    query<Record<string, unknown>[]>("SELECT id FROM forum_posts WHERE author_id = ?", [userId]),
+    userId
+      ? query<Record<string, unknown>[]>("SELECT id, status FROM disaster_reports WHERE reporter_id = ?", [userId])
+      : Promise.resolve([]),
+    userId
+      ? query<Record<string, unknown>[]>("SELECT id, amount, status FROM donation_transactions WHERE donor_id = ?", [userId])
+      : Promise.resolve([]),
+    userId
+      ? query<Record<string, unknown>[]>("SELECT id, status FROM volunteer_applications WHERE user_id = ?", [userId])
+      : Promise.resolve([]),
+    userId
+      ? query<Record<string, unknown>[]>("SELECT id, status FROM volunteer_assignments WHERE volunteer_id = ?", [userId])
+      : Promise.resolve([]),
+    userId
+      ? query<Record<string, unknown>[]>("SELECT id, status FROM aid_requests WHERE requester_id = ?", [userId])
+      : Promise.resolve([]),
+    userId
+      ? query<Record<string, unknown>[]>("SELECT id FROM notifications WHERE user_id = ? AND status = 'UNREAD'", [userId])
+      : Promise.resolve([]),
+    userId
+      ? query<Record<string, unknown>[]>("SELECT id FROM forum_posts WHERE author_id = ? AND (status IS NULL OR status != 'REMOVED')", [userId])
+      : Promise.resolve([]),
+    userId
+      ? query<Record<string, unknown>[]>("SELECT id FROM forum_comments WHERE author_id = ? AND (status IS NULL OR status != 'REMOVED')", [userId])
+      : Promise.resolve([]),
+    userId
+      ? query<Record<string, unknown>[]>("SELECT id FROM forum_likes WHERE user_id = ?", [userId])
+      : Promise.resolve([]),
     query<Record<string, unknown>[]>("SELECT * FROM donation_campaigns WHERE status = 'ACTIVE' ORDER BY created_at DESC LIMIT 3"),
     query<Record<string, unknown>[]>("SELECT * FROM volunteer_opportunities WHERE status = 'OPEN' ORDER BY created_at DESC LIMIT 5"),
   ]);
@@ -1160,7 +1182,7 @@ export async function getUserDashboardSummary(user?: AuthenticatedDbUser | null)
     });
   }
 
-  const paidDonations = txRows.filter((t) => ["PAID", "CONFIRMED", "ALLOCATED", "USED", "REPORTED"].includes(String(t.status || "").toUpperCase()));
+  const paidDonations = txRows.filter((t) => ["PAID", "SUCCESS", "CONFIRMED", "ALLOCATED", "USED", "REPORTED"].includes(String(t.status || "").toUpperCase()));
 
   return {
     activeIncidentsCount: incidents.filter((i) => i.status !== "CLOSED").length,
@@ -1178,6 +1200,8 @@ export async function getUserDashboardSummary(user?: AuthenticatedDbUser | null)
       aidRequestsCount: aidRows.length,
       unreadNotificationsCount: notifRows.length,
       forumPostsCount: forumRows.length,
+      forumCommentsCount: forumCommentsRows.length,
+      forumLikesCount: forumLikesRows.length,
     },
   };
 }

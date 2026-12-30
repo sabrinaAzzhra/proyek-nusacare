@@ -2,6 +2,7 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { AuthProvider, useAuth } from "@/lib/auth/AuthContext";
+import { ToastProvider } from "@/components/feedback/Toast";
 import { Navbar } from "@/components/layout/Navbar";
 import { LoginForm } from "@/features/auth/components/LoginForm";
 import UserHomePage from "@/app/(user)/app/page";
@@ -146,13 +147,15 @@ describe("Dev QA Switcher & Login Flow Verification", () => {
 
   it("renders UserHomePage cleanly without throwing any runtime errors", async () => {
     render(
-      <AuthProvider>
-        <UserHomePage />
-      </AuthProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <UserHomePage />
+        </AuthProvider>
+      </ToastProvider>
     );
 
-    expect(screen.getByText(/Kasus Bencana Aktif/i)).toBeInTheDocument();
-    expect(screen.getByText(/Layanan Tanggap Darurat/i)).toBeInTheDocument();
-    expect(screen.getByText(/Ringkasan Aktivitas Saya/i)).toBeInTheDocument();
+    expect(screen.getByText(/Ringkasan Aktivitas Anda/i)).toBeInTheDocument();
+    expect(screen.getByText(/Status Aktivitas Terbaru/i)).toBeInTheDocument();
+    expect(screen.getByText(/Informasi & Eksplorasi Publik/i)).toBeInTheDocument();
   });
 });

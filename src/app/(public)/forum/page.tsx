@@ -2,7 +2,9 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useForumPosts } from "@/features/forum/hooks/useForum";
+import { useAuth } from "@/lib/auth/AuthContext";
 import { ForumPostCard } from "@/features/forum/components/ForumPostCard";
 import { ForumCategory } from "@/types/forum";
 import { SearchInput } from "@/components/ui/SearchInput";
@@ -20,6 +22,9 @@ const CATEGORIES: { label: string; value: ForumCategory | "ALL" }[] = [
 ];
 
 export default function PublicForumPage() {
+  const router = useRouter();
+  const { isAuthenticated, role } = useAuth();
+  const isGuest = !isAuthenticated || role === "guest";
   const { posts, isLoading } = useForumPosts();
   const [selectedCategory, setSelectedCategory] = useState<ForumCategory | "ALL">("ALL");
   const [search, setSearch] = useState("");
@@ -56,9 +61,9 @@ export default function PublicForumPage() {
 
         {/* Guest Action Prompt */}
         <div className="flex items-center gap-2">
-          <Link href="/login">
+          <Link href={isGuest ? "/login?reason=forum_interaction&next=/app/forum" : "/app/forum"}>
             <Button variant="gradient" size="sm" leftIcon={<LogIn className="h-4 w-4" />}>
-              Masuk untuk Ikut Diskusi
+              {isGuest ? "Masuk untuk Ikut Diskusi" : "Buat Diskusi di Forum"}
             </Button>
           </Link>
         </div>
@@ -125,7 +130,18 @@ export default function PublicForumPage() {
       ) : (
         <div className="space-y-4">
           {filteredPosts.map((post) => (
-            <ForumPostCard key={post.id} post={post} />
+            <ForumPostCard
+              key={post.id}
+              post={post}
+              onOpenDetail={(p) => router.push(`/forum/${p.id}`)}
+              onReport={() =>
+                router.push(
+                  isGuest
+                    ? `/login?reason=forum_interaction&next=${encodeURIComponent(`/forum/${post.id}`)}`
+                    : `/app/forum/${post.id}`
+                )
+              }
+            />
           ))}
         </div>
       )}

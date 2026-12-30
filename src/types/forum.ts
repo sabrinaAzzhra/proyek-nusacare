@@ -39,6 +39,9 @@ export interface ForumPost {
   attachments?: string[];
   commentsCount: number;
   upvotesCount?: number;
+  likesCount?: number;
+  isLikedByMe?: boolean;
+  isCommentedByMe?: boolean;
   status: ForumPostStatus;
   createdAt: string;
   updatedAt: string;

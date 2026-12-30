@@ -10,7 +10,8 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Button } from "@/components/ui/Button";
 import { useReports } from "@/features/reports/hooks/useReports";
 import { CreateReportModal } from "@/features/reports/components/ReportForm";
-import { FileText, PlusCircle, ArrowRight, MapPin } from "lucide-react";
+import { useAuth } from "@/lib/auth/AuthContext";
+import { FileText, PlusCircle, ArrowRight, MapPin, AlertCircle, XCircle } from "lucide-react";
 
 type ReportFilterKey =
   | "ALL"
@@ -41,38 +42,51 @@ export function ReportsWorkspace({
   defaultOpenReportModal = false,
 }: ReportsWorkspaceProps) {
   const router = useRouter();
+  const { user } = useAuth();
   const { allReports, isLoading, refresh } = useReports();
+  const myReports = useMemo(
+    () =>
+      !user
+        ? allReports
+        : allReports.filter(
+            (r) =>
+              !r.reporter?.id ||
+              r.reporter.id === user.id ||
+              (user.email && r.reporter?.email === user.email)
+          ),
+    [allReports, user]
+  );
   const [filter, setFilter] = useState<ReportFilterKey>("ALL");
   const [isReportModalOpen, setIsReportModalOpen] = useState(defaultOpenReportModal);
 
   const filterTabs: { key: ReportFilterKey; label: string; count: number }[] = useMemo(
     () => [
-      { key: "ALL", label: "Semua", count: allReports.length },
+      { key: "ALL", label: "Semua", count: myReports.length },
       {
         key: "PENDING",
         label: "Menunggu Verifikasi",
-        count: allReports.filter((r) => matchesFilter(r.status, "PENDING")).length,
+        count: myReports.filter((r) => matchesFilter(r.status, "PENDING")).length,
       },
       {
         key: "VERIFIED",
         label: "Terverifikasi",
-        count: allReports.filter((r) => r.status === "VERIFIED").length,
+        count: myReports.filter((r) => r.status === "VERIFIED").length,
       },
       {
         key: "REJECTED",
         label: "Ditolak",
-        count: allReports.filter((r) => r.status === "REJECTED").length,
+        count: myReports.filter((r) => r.status === "REJECTED").length,
       },
       {
         key: "NEEDS_MORE_INFORMATION",
         label: "Perlu Bukti Tambahan",
-        count: allReports.filter((r) => r.status === "NEEDS_MORE_INFORMATION").length,
+        count: myReports.filter((r) => r.status === "NEEDS_MORE_INFORMATION").length,
       },
     ],
-    [allReports]
+    [myReports]
   );
 
-  const filtered = allReports.filter((r) => matchesFilter(r.status, filter));
+  const filtered = myReports.filter((r) => matchesFilter(r.status, filter));
 
   const handleCloseModal = () => {
     setIsReportModalOpen(false);
@@ -140,7 +154,7 @@ export function ReportsWorkspace({
             <div className="h-28 rounded-2xl bg-slate-200/60 animate-pulse" />
             <div className="h-28 rounded-2xl bg-slate-200/60 animate-pulse" />
           </div>
-        ) : allReports.length === 0 ? (
+        ) : myReports.length === 0 ? (
           <Card className="rounded-2xl border border-slate-200/90 bg-white px-6 py-10 text-center space-y-3 shadow-none">
             <FileText className="mx-auto h-9 w-9 text-slate-300" aria-hidden="true" />
             <div className="space-y-1 max-w-sm mx-auto">
@@ -197,6 +211,26 @@ export function ReportsWorkspace({
                 <p className="mt-1.5 text-xs sm:text-[13px] text-slate-600 line-clamp-2 leading-relaxed">
                   {rep.description}
                 </p>
+
+                {rep.status === "REJECTED" && rep.verificationCase?.decisionReason && (
+                  <div className="mt-3 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50/70 px-3 py-2 text-xs text-red-800">
+                    <XCircle className="h-4 w-4 shrink-0 text-red-600 mt-0.5" aria-hidden="true" />
+                    <div>
+                      <span className="font-bold">Alasan Penolakan: </span>
+                      <span>{rep.verificationCase.decisionReason}</span>
+                    </div>
+                  </div>
+                )}
+
+                {rep.status === "NEEDS_MORE_INFORMATION" && rep.verificationCase?.requestedEvidence && (
+                  <div className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-900">
+                    <AlertCircle className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" aria-hidden="true" />
+                    <div>
+                      <span className="font-bold">Permintaan Bukti Tambahan: </span>
+                      <span>{rep.verificationCase.requestedEvidence}</span>
+                    </div>
+                  </div>
+                )}
 
                 <div className="mt-3.5 flex items-center justify-between gap-3 border-t border-slate-100 pt-3 text-xs">
                   <span className="text-[11.5px] text-slate-500 tabular-nums">

@@ -71,11 +71,11 @@ describe("Donation Information & Transparency Revision", () => {
     expect(screen.queryByText(/Pilih Nominal/i)).not.toBeInTheDocument();
   });
 
-  it("removes personal 'Donasi Saya' route from User navigation config", () => {
+  it("configures personal 'Donasi Saya' and public campaign routes properly in User navigation", () => {
     const allNavLinks = USER_NAV_GROUPS.flatMap((g) => g.items);
-    expect(allNavLinks.some((item) => item.title === "Donasi Saya")).toBe(false);
-    expect(allNavLinks.some((item) => item.href.includes("activity?tab=donations"))).toBe(false);
+    expect(allNavLinks.some((item) => item.title === "Donasi Saya")).toBe(true);
     expect(allNavLinks.some((item) => item.href === "/app/donations")).toBe(true);
+    expect(allNavLinks.some((item) => item.title === "Logout")).toBe(true);
   });
 
   it("enforces verified reference and audit trail when recording fund receipt updates", () => {

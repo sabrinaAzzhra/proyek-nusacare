@@ -1,204 +1,288 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import { MobileShell } from "@/components/layout/MobileShell";
 import { Card } from "@/components/ui/Card";
-import { SearchInput } from "@/components/ui/SearchInput";
-import { Select } from "@/components/ui/Select";
-import { useVolunteerCampaigns } from "@/features/volunteers/hooks/useVolunteers";
-import { VolunteerActivityCard } from "@/features/volunteers/components/VolunteerActivityCard";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import {
-  Activity,
-  CheckCircle2,
+  useVolunteerApplications,
+  useVolunteerAssignments,
+} from "@/features/volunteers/hooks/useVolunteers";
+import { VolunteerAssignmentCard } from "@/features/volunteers/components/VolunteerAssignmentCard";
+import { useAuth } from "@/lib/auth/AuthContext";
+import { VolunteerApplicationStatus } from "@/types/volunteers";
+import {
+  Calendar,
+  Compass,
+  FileCheck2,
+  MapPin,
   ShieldCheck,
-  Smartphone,
   Users,
 } from "lucide-react";
 
-export default function UserVolunteerIndexPage() {
-  const { campaigns, isLoading } = useVolunteerCampaigns();
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("ALL");
-  const [typeFilter, setTypeFilter] = useState("ALL");
+type AppStatusFilter = "ALL" | VolunteerApplicationStatus;
 
-  const visibleCampaigns = useMemo(
-    () => campaigns.filter((c) => c.status !== "DRAFT"),
-    [campaigns]
+export default function UserVolunteerIndexPage() {
+  const { user } = useAuth();
+  const userId = user?.id || "";
+
+  const appFilters = useMemo(() => ({ userId: userId || "__pending__" }), [userId]);
+  const { applications, isLoading: isAppsLoading } = useVolunteerApplications(appFilters);
+
+  const asgFilters = useMemo(() => ({ volunteerId: userId || "__pending__" }), [userId]);
+  const {
+    assignments,
+    isLoading: isAsgLoading,
+    refresh: refreshAssignments,
+  } = useVolunteerAssignments(asgFilters);
+
+  const myApplications = useMemo(
+    () => (!userId ? [] : applications.filter((a) => !a.userId || a.userId === userId)),
+    [applications, userId]
   );
 
-  const disasterOptions = useMemo(() => {
-    const types = Array.from(
-      new Set(
-        visibleCampaigns
-          .map((c) => c.disasterType || "Kegiatan Kemanusiaan")
-          .filter(Boolean)
-      )
-    );
-    return [
-      { label: "Semua Jenis Kegiatan", value: "ALL" },
-      ...types.map((t) => ({ label: t, value: t })),
-    ];
-  }, [visibleCampaigns]);
+  const myAssignments = useMemo(
+    () => (!userId ? [] : assignments.filter((a) => !a.volunteerId || a.volunteerId === userId)),
+    [assignments, userId]
+  );
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return visibleCampaigns.filter((c) => {
-      if (statusFilter !== "ALL" && c.status !== statusFilter) return false;
-      const dtype = c.disasterType || "Kegiatan Kemanusiaan";
-      if (typeFilter !== "ALL" && dtype !== typeFilter) return false;
-      if (!q) return true;
-      return (
-        c.title.toLowerCase().includes(q) ||
-        c.description.toLowerCase().includes(q) ||
-        (c.location || "").toLowerCase().includes(q) ||
-        c.incidentTitle.toLowerCase().includes(q)
-      );
-    });
-  }, [visibleCampaigns, statusFilter, typeFilter, search]);
+  const [statusFilter, setStatusFilter] = useState<AppStatusFilter>("ALL");
 
-  const activeCount = visibleCampaigns.filter(
-    (c) => c.status === "ACTIVE" || c.status === "IN_OPERATION"
-  ).length;
-  const completedCount = visibleCampaigns.filter(
-    (c) => c.status === "COMPLETED" || c.status === "CLOSED"
-  ).length;
+  const filteredApplications = useMemo(() => {
+    if (statusFilter === "ALL") return myApplications;
+    return myApplications.filter((a) => a.status === statusFilter);
+  }, [myApplications, statusFilter]);
 
   return (
-    <MobileShell title="Informasi & Pemantauan Relawan">
-      <div className="space-y-6 pb-16 text-left">
-        {/* Hero Header */}
-        <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-nc-blue-600 via-nc-purple-600 to-nc-pink-500 p-6 text-white shadow-md">
-          <div className="relative z-10 space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md px-3 py-1 text-[11px] font-bold">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              <span>Informasi & Pemantauan Relawan NusaCare</span>
-            </div>
-            <h1 className="text-xl sm:text-2xl font-extrabold leading-tight">
-              Pemantauan Kegiatan & Aksi Relawan Bencana
+    <MobileShell title="Relawan Saya">
+      <div className="mx-auto max-w-4xl space-y-6 pb-16 text-left">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-nc-navy">
+              Aktivitas Relawan Saya
             </h1>
-            <p className="text-xs sm:text-sm text-white/90 leading-relaxed">
-              Pantau kegiatan relawan yang sedang berjalan, kebutuhan keahlian di lapangan, perkembangan harian, serta dokumentasi hasil aksi kemanusiaan.
+            <p className="text-xs sm:text-sm text-slate-600">
+              Pantau status pendaftaran relawan dan penugasan lapangan resmi akun Anda.
             </p>
           </div>
-          <Users className="pointer-events-none absolute -right-4 -bottom-4 h-36 w-36 text-white/10" />
-        </div>
 
-        {/* Info Banner: Mobile-only volunteer registration */}
-        <Card className="rounded-[20px] border border-nc-blue-200/80 bg-nc-blue-50/40 p-4 flex items-start gap-3">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-nc-blue-100 text-nc-blue-600">
-            <Smartphone className="h-4 w-4" />
-          </div>
-          <div className="text-xs space-y-0.5">
-            <p className="font-bold text-nc-navy">Pendaftaran Relawan Melalui Aplikasi Mobile</p>
-            <p className="text-nc-slate leading-relaxed">
-              Halaman website menyajikan informasi dan pemantauan kegiatan secara publik tanpa menyimpan atau menampilkan data pribadi relawan. Pendaftaran relawan dilakukan melalui aplikasi mobile resmi NusaCare.
-            </p>
-          </div>
-        </Card>
+          <Link href="/volunteers">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="text-xs font-semibold"
+              leftIcon={<Compass className="h-4 w-4 text-nc-blue-500" />}
+            >
+              Program Relawan Publik
+            </Button>
+          </Link>
+        </div>
 
         {/* Summary KPI */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          <Card className="rounded-[20px] border border-nc-border/90 bg-white p-4 shadow-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-nc-gray">Total Kegiatan</span>
-              <Users className="h-4 w-4 text-nc-blue-500" />
-            </div>
-            <p className="mt-2 text-2xl font-black text-nc-navy tabular-nums">
-              {visibleCampaigns.length}
+          <Card className="rounded-2xl border border-nc-border bg-white p-4">
+            <span className="text-xs font-semibold text-nc-gray">Total Pendaftaran</span>
+            <p className="mt-1.5 text-2xl font-black text-nc-navy tabular-nums">
+              {myApplications.length}
             </p>
-            <span className="text-[11px] text-nc-gray">Kegiatan terpublikasi</span>
+            <span className="text-[11px] text-nc-gray">Lamaran relawan dikirim</span>
           </Card>
-
-          <Card className="rounded-[20px] border border-nc-border/90 bg-white p-4 shadow-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-nc-gray">Sedang Berlangsung</span>
-              <Activity className="h-4 w-4 text-nc-pink-500" />
-            </div>
-            <p className="mt-2 text-2xl font-black text-nc-navy tabular-nums">{activeCount}</p>
-            <span className="text-[11px] text-nc-gray">Aktif & dalam operasi lapangan</span>
-          </Card>
-
-          <Card className="rounded-[20px] border border-nc-border/90 bg-white p-4 shadow-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-nc-gray">Selesai / Ditutup</span>
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-            </div>
-            <p className="mt-2 text-2xl font-black text-nc-navy tabular-nums">
-              {completedCount}
+          <Card className="rounded-2xl border border-nc-border bg-white p-4">
+            <span className="text-xs font-semibold text-nc-gray">Disetujui (Approved)</span>
+            <p className="mt-1.5 text-2xl font-black text-emerald-600 tabular-nums">
+              {myApplications.filter((a) => a.status === "APPROVED").length}
             </p>
-            <span className="text-[11px] text-nc-gray">Dokumentasi & hasil tersedia</span>
+            <span className="text-[11px] text-nc-gray">Lolos seleksi petugas</span>
+          </Card>
+          <Card className="rounded-2xl border border-nc-border bg-white p-4">
+            <span className="text-xs font-semibold text-nc-gray">Penugasan Lapangan</span>
+            <p className="mt-1.5 text-2xl font-black text-nc-purple-600 tabular-nums">
+              {myAssignments.length}
+            </p>
+            <span className="text-[11px] text-nc-gray">Surat tugas aktif/selesai</span>
           </Card>
         </div>
 
-        {/* Search & Filters */}
-        <Card className="rounded-[20px] border border-nc-border/90 bg-white p-4 space-y-3 shadow-xs">
-          <div className="flex flex-col md:flex-row gap-3">
-            <div className="flex-1">
-              <SearchInput
-                placeholder="Cari kegiatan, lokasi, atau kejadian bencana..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                onClear={() => setSearch("")}
-              />
+        {/* Active Assignments Section */}
+        <section aria-label="Penugasan Lapangan Saya" className="space-y-3">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-nc-blue-600" />
+            <h2 className="text-sm sm:text-base font-bold text-nc-navy">
+              Detail Penugasan Resmi ({myAssignments.length})
+            </h2>
+          </div>
+
+          {isAsgLoading ? (
+            <div className="h-32 rounded-2xl bg-slate-200/60 animate-pulse" />
+          ) : myAssignments.length === 0 ? (
+            <Card className="rounded-2xl border border-dashed border-nc-border bg-white p-6 text-xs text-nc-gray">
+              Belum ada surat penugasan resmi yang diterbitkan. Penugasan akan muncul di sini setelah pendaftaran Anda berstatus <strong className="text-nc-navy">APPROVED</strong> dan dijadwalkan oleh Officer.
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {myAssignments.map((asg) => (
+                <VolunteerAssignmentCard
+                  key={asg.id}
+                  assignment={asg}
+                  onStatusUpdated={() => refreshAssignments()}
+                />
+              ))}
             </div>
-            <div className="w-full md:w-56">
-              <Select
-                options={disasterOptions}
-                value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value)}
-              />
+          )}
+        </section>
+
+        {/* Applications List Section */}
+        <section aria-label="Pendaftaran Relawan Saya" className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <FileCheck2 className="h-4 w-4 text-nc-purple-600" />
+              <h2 className="text-sm sm:text-base font-bold text-nc-navy">
+                Riwayat Pendaftaran Relawan
+              </h2>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { value: "ALL", label: "Semua" },
+                { value: "PENDING", label: "PENDING" },
+                { value: "APPROVED", label: "APPROVED" },
+                { value: "WAITLISTED", label: "WAITLISTED" },
+                { value: "REJECTED", label: "REJECTED" },
+              ].map((st) => (
+                <button
+                  key={st.value}
+                  type="button"
+                  onClick={() => setStatusFilter(st.value as AppStatusFilter)}
+                  className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                    statusFilter === st.value
+                      ? "bg-nc-blue-500 text-white"
+                      : "bg-white border border-nc-border text-nc-gray hover:text-nc-navy"
+                  }`}
+                >
+                  {st.label}
+                </button>
+              ))}
             </div>
           </div>
 
-          <div className="flex gap-2 overflow-x-auto pb-0.5 scrollbar-none">
-            {[
-              { value: "ALL", label: "Semua Status" },
-              { value: "ACTIVE", label: "Aktif" },
-              { value: "IN_OPERATION", label: "Dalam Operasi" },
-              { value: "RECRUITMENT_CLOSED", label: "Rekrutmen Tutup" },
-              { value: "COMPLETED", label: "Selesai" },
-              { value: "CLOSED", label: "Ditutup" },
-            ].map((item) => (
-              <button
-                key={item.value}
-                type="button"
-                onClick={() => setStatusFilter(item.value)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
-                  statusFilter === item.value
-                    ? "bg-nc-blue-500 text-white shadow-xs"
-                    : "bg-nc-surface border border-nc-border text-nc-gray hover:text-nc-navy"
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-        </Card>
+          {isAppsLoading ? (
+            <div className="space-y-3">
+              <div className="h-28 rounded-2xl bg-slate-200/60 animate-pulse" />
+            </div>
+          ) : myApplications.length === 0 ? (
+            <Card className="rounded-2xl border border-dashed border-nc-border bg-white p-10 text-center space-y-3">
+              <Users className="mx-auto h-9 w-9 text-slate-300" />
+              <div className="space-y-1 max-w-md mx-auto">
+                <p className="text-sm font-bold text-nc-navy">Belum Ada Pendaftaran Relawan</p>
+                <p className="text-xs text-nc-gray">
+                  Anda belum mendaftar pada kegiatan relawan. Status seleksi (PENDING, APPROVED, WAITLISTED, atau REJECTED) akan muncul di sini.
+                </p>
+              </div>
+              <div className="pt-1">
+                <Link href="/volunteers">
+                  <Button size="sm" variant="outline">
+                    Jelajahi Program Relawan Publik
+                  </Button>
+                </Link>
+              </div>
+            </Card>
+          ) : filteredApplications.length === 0 ? (
+            <Card className="rounded-2xl border border-nc-border bg-white p-8 text-center text-xs text-nc-gray">
+              Tidak ada pendaftaran relawan pada status {statusFilter}.
+            </Card>
+          ) : (
+            <div className="space-y-3">
+              {filteredApplications.map((app) => {
+                const linkedAssignment = myAssignments.find(
+                  (a) => a.applicationId === app.id
+                );
+                return (
+                  <Card
+                    key={app.id}
+                    className="rounded-2xl border border-nc-border bg-white p-5 space-y-3"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-[11px] font-bold text-nc-gray">
+                            {app.id}
+                          </span>
+                          <StatusBadge status={app.status} />
+                        </div>
+                        <h3 className="text-sm sm:text-base font-bold text-nc-navy">
+                          {app.opportunityTitle}
+                        </h3>
+                        <p className="text-xs text-nc-blue-600 font-semibold">
+                          {app.incidentTitle}
+                        </p>
+                      </div>
 
-        {/* Grid */}
-        {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="h-80 rounded-[20px] bg-nc-navy/5 animate-pulse" />
-            ))}
-          </div>
-        ) : filtered.length === 0 ? (
-          <Card className="rounded-[20px] border border-dashed border-nc-border p-10 text-center text-xs text-nc-gray space-y-2">
-            <Users className="mx-auto h-9 w-9 text-nc-blue-300" />
-            <p className="font-bold text-sm text-nc-navy">Belum ada kegiatan relawan ditemukan</p>
-            <p>Sesuaikan pencarian atau filter status untuk melihat kegiatan lainnya.</p>
-          </Card>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {filtered.map((camp) => (
-              <VolunteerActivityCard
-                key={camp.id}
-                campaign={camp}
-                detailHref={`/app/volunteer/${camp.id}`}
-              />
-            ))}
-          </div>
-        )}
+                      <Badge variant="neutral" size="sm" className="text-[11px]">
+                        {app.profileSnapshot.availability}
+                      </Badge>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5 text-[11px]">
+                      {app.profileSnapshot.skills.map((sk) => (
+                        <span
+                          key={sk}
+                          className="rounded-lg bg-slate-100 px-2.5 py-0.5 font-medium text-nc-navy"
+                        >
+                          {sk}
+                        </span>
+                      ))}
+                    </div>
+
+                    {app.reviewNotes && (
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+                        <strong className="text-nc-navy">Catatan Seleksi: </strong>
+                        {app.reviewNotes}
+                      </div>
+                    )}
+
+                    {linkedAssignment && (
+                      <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-900 space-y-1">
+                        <p className="font-bold flex items-center gap-1.5">
+                          <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                          Penugasan Diterbitkan: {linkedAssignment.teamName || "Regu Lapangan"} ({linkedAssignment.status})
+                        </p>
+                        <p className="flex items-center gap-1.5">
+                          <MapPin className="h-3.5 w-3.5 shrink-0" />
+                          <span>{linkedAssignment.location}</span>
+                        </p>
+                        <p className="flex items-center gap-1.5">
+                          <Calendar className="h-3.5 w-3.5 shrink-0" />
+                          <span>
+                            {linkedAssignment.startDate} – {linkedAssignment.endDate}
+                          </span>
+                        </p>
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-[11px] text-nc-gray">
+                      <span>
+                        Diajukan: {new Date(app.submittedAt).toLocaleDateString("id-ID")}
+                      </span>
+                      {app.campaignId && (
+                        <Link
+                          href={`/app/volunteer/${app.campaignId}`}
+                          className="font-bold text-nc-blue-600 hover:underline"
+                        >
+                          Lihat Info Kegiatan →
+                        </Link>
+                      )}
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </section>
       </div>
     </MobileShell>
   );

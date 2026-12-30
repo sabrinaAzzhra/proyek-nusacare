@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { MobileShell } from "@/components/layout/MobileShell";
 import { Card } from "@/components/ui/Card";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -29,32 +29,56 @@ import {
 } from "lucide-react";
 
 function UserActivityContent() {
+  const router = useRouter();
   const { user } = useAuth();
-  const userId = user?.id || "user-1";
+  const userId = user?.id || "";
   const searchParams = useSearchParams();
   const initialTab = searchParams.get("tab") as "reports" | "aid" | "forum" | null;
 
   // Phase 1 Reports
   const { allReports, refresh: refreshReports } = useReports();
   const myReports = allReports.filter(
-    (r) => !user || r.reporter.id === user.id || r.reporter.email === user.email || user.email === "user@nusacare.id"
+    (r) => !user || !r.reporter?.id || r.reporter.id === user.id || (user.email && r.reporter?.email === user.email)
   );
 
   // Phase 3 Aid Requests
   const {
-    requests: myAidRequests,
+    requests: myAidRequestsRaw,
     isLoading: isAidLoading,
     refresh: refreshAidRequests,
     createRequest: createAidRequest,
     confirmReceived: confirmAidReceived,
     reportIssue: reportAidIssue,
-  } = useAidRequests({ requesterId: userId });
+  } = useAidRequests({ requesterId: userId || "__pending__" });
+  const myAidRequests = !userId ? [] : myAidRequestsRaw.filter((r) => r.requesterId === userId);
 
-  // Phase 4 Forum Posts
+  // Phase 4 Forum Posts & User Comments / Likes Interactions
   const { posts: allForumPosts, isLoading: isForumLoading } = useForumPosts();
-  const myForumPosts = allForumPosts.filter(
-    (p) => !user || p.authorId === user.id || p.authorName === user.name || user.email === "user@nusacare.id"
-  );
+  const myAuthoredForumPosts = !userId
+    ? []
+    : allForumPosts.filter((p) => p.authorId === userId);
+  const myCommentedForumPosts = !userId
+    ? []
+    : allForumPosts.filter((p) => Boolean(p.isCommentedByMe));
+  const myLikedForumPosts = !userId
+    ? []
+    : allForumPosts.filter((p) => Boolean(p.isLikedByMe));
+  const myForumPosts = !userId
+    ? []
+    : allForumPosts.filter(
+        (p) => p.authorId === userId || p.isCommentedByMe || p.isLikedByMe
+      );
+  const [forumActivityFilter, setForumActivityFilter] = useState<
+    "ALL" | "AUTHORED" | "COMMENTED" | "LIKED"
+  >("ALL");
+  const visibleForumPosts =
+    forumActivityFilter === "AUTHORED"
+      ? myAuthoredForumPosts
+      : forumActivityFilter === "COMMENTED"
+      ? myCommentedForumPosts
+      : forumActivityFilter === "LIKED"
+      ? myLikedForumPosts
+      : myForumPosts;
 
   const [activeTab, setActiveTab] = useState<"reports" | "aid" | "forum">(
     initialTab && ["reports", "aid", "forum"].includes(initialTab)
@@ -314,21 +338,47 @@ function UserActivityContent() {
           </div>
         )}
 
-        {/* TAB 5: MY FORUM POSTS (Master Spec Section 7.4) */}
+        {/* TAB 5: MY FORUM POSTS & INTERACTIONS */}
         {activeTab === "forum" && (
           <div className="space-y-3">
-            <div className="flex items-center justify-between pb-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
               <div className="flex items-center gap-1.5">
                 <MessagesSquare className="h-4 w-4 text-nc-purple-500" />
                 <span className="text-xs font-bold text-nc-navy">
-                  Diskusi Komunitas Saya ({myForumPosts.length})
+                  Forum Saya ({visibleForumPosts.length})
                 </span>
               </div>
               <Link href="/app/forum">
                 <Button size="sm" className="rounded-xl bg-gradient-to-r from-nc-pink-500 via-pink-600 to-rose-500 text-white hover:opacity-95 shadow-sm shadow-pink-500/25 text-xs font-bold">
-                  <PlusCircle className="mr-1 h-3.5 w-3.5" /> Buat Diskusi Baru
+                  <PlusCircle className="mr-1 h-3.5 w-3.5" /> Buka Forum & Buat Diskusi
                 </Button>
               </Link>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { value: "ALL", label: `Semua Aktivitas (${myForumPosts.length})` },
+                { value: "AUTHORED", label: `Postingan Saya (${myAuthoredForumPosts.length})` },
+                { value: "COMMENTED", label: `Dikomentari (${myCommentedForumPosts.length})` },
+                { value: "LIKED", label: `Disukai (${myLikedForumPosts.length})` },
+              ].map((chip) => (
+                <button
+                  key={chip.value}
+                  type="button"
+                  onClick={() =>
+                    setForumActivityFilter(
+                      chip.value as "ALL" | "AUTHORED" | "COMMENTED" | "LIKED"
+                    )
+                  }
+                  className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                    forumActivityFilter === chip.value
+                      ? "bg-nc-purple-600 text-white"
+                      : "bg-white border border-nc-border text-nc-gray hover:text-nc-navy"
+                  }`}
+                >
+                  {chip.label}
+                </button>
+              ))}
             </div>
 
             {isForumLoading ? (
@@ -336,11 +386,15 @@ function UserActivityContent() {
                 <div className="h-28 rounded-2xl bg-nc-navy/5 animate-pulse" />
                 <div className="h-28 rounded-2xl bg-nc-navy/5 animate-pulse" />
               </div>
-            ) : myForumPosts.length === 0 ? (
+            ) : visibleForumPosts.length === 0 ? (
               <Card className="border border-dashed border-nc-border p-8 text-center text-xs text-nc-gray">
                 <MessagesSquare className="mx-auto mb-2 h-8 w-8 text-nc-gray/40" />
-                <p className="font-semibold text-nc-navy">Anda belum pernah membuat postingan diskusi di forum.</p>
-                <p className="mt-1 text-[11px]">Bagikan informasi situasi darurat atau ajukan pertanyaan kepada warga sekitar.</p>
+                <p className="font-semibold text-nc-navy">
+                  Belum ada aktivitas forum pada kategori ini.
+                </p>
+                <p className="mt-1 text-[11px]">
+                  Postingan yang Anda buat maupun diskusi yang Anda komentari/sukai akan tampil di sini.
+                </p>
                 <div className="mt-4">
                   <Link href="/app/forum">
                     <Button size="sm" variant="outline" className="border-nc-border text-xs">
@@ -350,8 +404,30 @@ function UserActivityContent() {
                 </div>
               </Card>
             ) : (
-              myForumPosts.map((post) => (
-                <ForumPostCard key={post.id} post={post} />
+              visibleForumPosts.map((post) => (
+                <div key={post.id} className="space-y-1.5">
+                  <div className="flex flex-wrap gap-1.5 px-1">
+                    {post.authorId === userId && (
+                      <Badge variant="purple" size="sm" className="text-[10px]">
+                        Postingan Anda
+                      </Badge>
+                    )}
+                    {post.isCommentedByMe && (
+                      <Badge variant="blue" size="sm" className="text-[10px]">
+                        Anda Berkomentar
+                      </Badge>
+                    )}
+                    {post.isLikedByMe && (
+                      <Badge variant="neutral" size="sm" className="text-[10px]">
+                        Disukai
+                      </Badge>
+                    )}
+                  </div>
+                  <ForumPostCard
+                    post={post}
+                    onOpenDetail={(p) => router.push(`/app/forum/${p.id}`)}
+                  />
+                </div>
               ))
             )}
           </div>

@@ -4,16 +4,21 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, Compass, Clock, Bell, User, PlusCircle } from "lucide-react";
+import { useAuth } from "@/lib/auth/AuthContext";
+import { useNotifications } from "@/features/notifications/hooks/useNotifications";
 import { cn } from "@/lib/utils";
 
 export function BottomNav() {
   const pathname = usePathname();
+  const { user, role } = useAuth();
+  const effectiveUserId = user?.id || (role === "user" ? "user-1" : "");
+  const { unreadCount } = useNotifications(effectiveUserId);
 
   const navItems = [
     { label: "Home", href: "/app", altHref: "/user", icon: Home },
     { label: "Explore", href: "/app/explore", altHref: "/user/explore", icon: Compass },
     { label: "Activity", href: "/app/activity", altHref: "/user/activity", icon: Clock },
-    { label: "Notifikasi", href: "/app/notifications", altHref: "/user/notifications", icon: Bell, badge: 2 },
+    { label: "Notifikasi", href: "/app/notifications", altHref: "/user/notifications", icon: Bell, badge: unreadCount > 0 ? unreadCount : undefined },
     { label: "Profil", href: "/app/profile", altHref: "/user/profile", icon: User },
   ];
 

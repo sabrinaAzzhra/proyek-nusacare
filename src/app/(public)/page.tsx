@@ -1,11 +1,17 @@
 "use client";
 
 import React from "react";
-import { ShieldCheck, Heart, Users, MapPin, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { ShieldCheck, Heart, Users, MapPin, Sparkles, FilePlus2 } from "lucide-react";
 import { Card, CardTitle, CardDescription } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
 import { LazyMapContainer } from "@/components/maps/LazyMapContainer";
+import { useAuth } from "@/lib/auth/AuthContext";
 
 export default function PublicHomePage() {
+  const { isAuthenticated, role } = useAuth();
+  const isGuest = !isAuthenticated || role === "guest";
+
   return (
     <div className="space-y-16 py-8 sm:py-12">
       {/* Hero Section */}
@@ -25,6 +31,36 @@ export default function PublicHomePage() {
         <p className="mt-4 text-body text-nc-slate max-w-2xl mx-auto leading-relaxed">
           NusaCare menghubungkan masyarakat, petugas verifikasi lapangan, mitra relawan, dan pemerintah dalam penanganan bencana yang terkoordinasi, akurat, dan transparan.
         </p>
+
+        <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+          <Link href="/map">
+            <Button variant="outline" size="md" leftIcon={<MapPin className="h-4 w-4 text-nc-blue-500" />}>
+              Lihat Peta Bencana
+            </Button>
+          </Link>
+          <Link href="/campaigns">
+            <Button variant="outline" size="md" leftIcon={<Heart className="h-4 w-4 text-nc-pink-500" />}>
+              Kampanye Donasi
+            </Button>
+          </Link>
+          <Link
+            href={
+              isGuest
+                ? "/login?reason=report_required&next=/app/reports/new"
+                : role === "user"
+                ? "/app/reports/new"
+                : role === "officer"
+                ? "/officer"
+                : role === "partner"
+                ? "/partner"
+                : "/admin"
+            }
+          >
+            <Button variant="gradient" size="md" leftIcon={<FilePlus2 className="h-4 w-4" />}>
+              {isGuest ? "Masuk untuk Melapor & Beraktivitas" : "Buka Dashboard Saya"}
+            </Button>
+          </Link>
+        </div>
       </section>
 
       {/* Disaster Map Foundation Section */}

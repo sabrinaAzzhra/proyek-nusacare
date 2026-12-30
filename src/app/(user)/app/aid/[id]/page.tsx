@@ -25,10 +25,14 @@ interface PageProps {
 export default function UserAidDetailPage({ params }: PageProps) {
   const resolvedParams = use(params);
   const { user } = useAuth();
-  const userId = user?.id || "user-1";
+  const userId = user?.id || "";
 
-  const { requests, isLoading, confirmReceived, refresh: refreshRequests } = useAidRequests();
-  const request = requests.find((r) => r.id === resolvedParams.id);
+  const { requests, isLoading, confirmReceived, refresh: refreshRequests } = useAidRequests({
+    requesterId: userId || "__pending__",
+  });
+  const request = !userId
+    ? undefined
+    : requests.find((r) => r.id === resolvedParams.id && r.requesterId === userId);
   const { timeline, isLoading: isTimelineLoading, refresh: refreshTimeline } = useAidTracking(
     resolvedParams.id
   );
