@@ -131,12 +131,13 @@ export async function initDatabaseSchema(): Promise<boolean> {
 
     const sql = fs.readFileSync(schemaPath, "utf-8");
     const pool = getPool();
-    
-    // Split into individual statements
-    const statements = sql
+
+    // Strip SQL single-line comments before splitting so statements preceded by "-- ..." headers are preserved
+    const cleanedSql = sql.replace(/^\s*--.*$/gm, "");
+    const statements = cleanedSql
       .split(/;\s*$/m)
       .map((s) => s.trim())
-      .filter((s) => s.length > 0 && !s.startsWith("--"));
+      .filter((s) => s.length > 0);
 
     for (const stmt of statements) {
       if (stmt.toLowerCase().startsWith("use ") || stmt.toLowerCase().startsWith("create database")) {

@@ -59,6 +59,30 @@ export async function seedUserRoleDefaults(): Promise<void> {
     joined_at: "2026-01-10 09:00:00",
   });
 
+  await insertRowIgnoreSafe("users", {
+    id: "partner-1",
+    name: "Palang Merah Indonesia Mitra",
+    email: "partner@nusacare.id",
+    phone: "081288776655",
+    password_hash: demoPass,
+    role: "partner",
+    status: "ACTIVE",
+    is_active: 1,
+    joined_at: "2026-01-12 10:00:00",
+  });
+
+  await insertRowIgnoreSafe("users", {
+    id: "admin-1",
+    name: "Super Admin Platform",
+    email: "admin@nusacare.id",
+    phone: "081122334455",
+    password_hash: demoPass,
+    role: "admin",
+    status: "ACTIVE",
+    is_active: 1,
+    joined_at: "2026-01-01 00:00:00",
+  });
+
   // 2. Ensure core incidents have full citizen metadata
   const incidents = [
     {

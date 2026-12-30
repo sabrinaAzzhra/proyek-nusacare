@@ -1,4 +1,4 @@
-import { getPool, query } from "@/lib/db/mysql";
+import { getPool, initDatabaseSchema, query } from "@/lib/db/mysql";
 import {
   getTableColumnInfo,
   tableExists,
@@ -74,6 +74,15 @@ async function ensureUniqueCompositeIndex(
 
 async function applyUserRoleSchemaMigrations(): Promise<void> {
   const pool = getPool();
+
+  // Ensure all baseline tables from schema.sql exist on fresh databases (e.g., new production DB)
+  const hasCoreTables =
+    (await tableExists("users")) &&
+    (await tableExists("incidents")) &&
+    (await tableExists("disaster_reports"));
+  if (!hasCoreTables) {
+    await initDatabaseSchema();
+  }
 
   // Create any supporting tables missing from baseline schema.sql
   await pool.query(`
