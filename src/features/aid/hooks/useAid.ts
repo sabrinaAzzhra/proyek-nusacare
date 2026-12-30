@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useAutoSync } from "@/lib/hooks/useAutoSync";
 import {
   AidRequest,
   CreateAidRequestDTO,
@@ -27,9 +28,11 @@ export function useAidRequests(filters?: {
   const filterStatus = filters?.status;
   const filterUrgency = filters?.urgency;
 
-  const fetchRequests = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
+  const fetchRequests = useCallback(async (silent = false) => {
+    if (!silent) {
+      setIsLoading(true);
+      setError(null);
+    }
     try {
       const data = await aidRepository.getAidRequests({
         incidentId: filterIncidentId,
@@ -39,15 +42,23 @@ export function useAidRequests(filters?: {
       });
       setRequests(data);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Gagal memuat permohonan bantuan.");
+      if (!silent) {
+        setError(err instanceof Error ? err.message : "Gagal memuat permohonan bantuan.");
+      }
     } finally {
-      setIsLoading(false);
+      if (!silent) {
+        setIsLoading(false);
+      }
     }
   }, [filterIncidentId, filterRequesterId, filterStatus, filterUrgency]);
 
   useEffect(() => {
     fetchRequests();
   }, [fetchRequests]);
+
+  useAutoSync(() => fetchRequests(true));
+
+  const refreshRequests = useCallback(() => fetchRequests(false), [fetchRequests]);
 
   const createRequest = async (
     dto: CreateAidRequestDTO,
@@ -140,7 +151,7 @@ export function useAidRequests(filters?: {
     requests,
     isLoading,
     error,
-    refresh: fetchRequests,
+    refresh: refreshRequests,
     createRequest,
     reviewRequest,
     verifyRequest,
@@ -159,23 +170,33 @@ export function useAidTracking(aidRequestId: string) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchTimeline = useCallback(async () => {
+  const fetchTimeline = useCallback(async (silent = false) => {
     if (!aidRequestId) return;
-    setIsLoading(true);
-    setError(null);
+    if (!silent) {
+      setIsLoading(true);
+      setError(null);
+    }
     try {
       const data = await aidRepository.getTrackingTimeline(aidRequestId);
       setTimeline(data);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Gagal memuat riwayat pelacakan.");
+      if (!silent) {
+        setError(err instanceof Error ? err.message : "Gagal memuat riwayat pelacakan.");
+      }
     } finally {
-      setIsLoading(false);
+      if (!silent) {
+        setIsLoading(false);
+      }
     }
   }, [aidRequestId]);
 
   useEffect(() => {
     fetchTimeline();
   }, [fetchTimeline]);
+
+  useAutoSync(() => fetchTimeline(true), { enabled: Boolean(aidRequestId) });
+
+  const refreshTimeline = useCallback(() => fetchTimeline(false), [fetchTimeline]);
 
   const addEvent = async (
     dto: AddTrackingEventDTO,
@@ -190,7 +211,7 @@ export function useAidTracking(aidRequestId: string) {
     timeline,
     isLoading,
     error,
-    refresh: fetchTimeline,
+    refresh: refreshTimeline,
     addEvent,
   };
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useAutoSync } from "@/lib/hooks/useAutoSync";
 import {
   VolunteerCampaign,
   VolunteerCampaignStatus,
@@ -31,9 +32,11 @@ export function useVolunteerCampaigns(filters?: {
   const filterStatus = filters?.status;
   const filterIncidentId = filters?.incidentId;
 
-  const fetchCampaigns = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
+  const fetchCampaigns = useCallback(async (silent = false) => {
+    if (!silent) {
+      setIsLoading(true);
+      setError(null);
+    }
     try {
       const data = await volunteersRepository.getCampaigns({
         status: filterStatus,
@@ -41,17 +44,25 @@ export function useVolunteerCampaigns(filters?: {
       });
       setCampaigns(data);
     } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : "Gagal memuat kampanye relawan"
-      );
+      if (!silent) {
+        setError(
+          err instanceof Error ? err.message : "Gagal memuat kampanye relawan"
+        );
+      }
     } finally {
-      setIsLoading(false);
+      if (!silent) {
+        setIsLoading(false);
+      }
     }
   }, [filterStatus, filterIncidentId]);
 
   useEffect(() => {
     fetchCampaigns();
   }, [fetchCampaigns]);
+
+  useAutoSync(() => fetchCampaigns(true));
+
+  const refreshCampaigns = useCallback(() => fetchCampaigns(false), [fetchCampaigns]);
 
   const createCampaign = async (
     dto: CreateVolunteerCampaignDTO,
@@ -94,7 +105,7 @@ export function useVolunteerCampaigns(filters?: {
     campaigns,
     isLoading,
     error,
-    refresh: fetchCampaigns,
+    refresh: refreshCampaigns,
     createCampaign,
     updateCampaign,
     updateStatus,
@@ -151,9 +162,11 @@ export function useVolunteerOpportunities(filters?: {
   const filterIncidentId = filters?.incidentId;
   const filterStatus = filters?.status;
 
-  const fetchOpportunities = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
+  const fetchOpportunities = useCallback(async (silent = false) => {
+    if (!silent) {
+      setIsLoading(true);
+      setError(null);
+    }
     try {
       const data = await volunteersRepository.getOpportunities({
         campaignId: filterCampaignId,
@@ -162,17 +175,25 @@ export function useVolunteerOpportunities(filters?: {
       });
       setOpportunities(data);
     } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : "Gagal memuat peluang relawan"
-      );
+      if (!silent) {
+        setError(
+          err instanceof Error ? err.message : "Gagal memuat peluang relawan"
+        );
+      }
     } finally {
-      setIsLoading(false);
+      if (!silent) {
+        setIsLoading(false);
+      }
     }
   }, [filterCampaignId, filterIncidentId, filterStatus]);
 
   useEffect(() => {
     fetchOpportunities();
   }, [fetchOpportunities]);
+
+  useAutoSync(() => fetchOpportunities(true));
+
+  const refreshOpportunities = useCallback(() => fetchOpportunities(false), [fetchOpportunities]);
 
   const createOpportunity = async (dto: CreateVolunteerOpportunityDTO) => {
     const created = await volunteersRepository.createOpportunity(dto);
@@ -184,7 +205,7 @@ export function useVolunteerOpportunities(filters?: {
     opportunities,
     isLoading,
     error,
-    refresh: fetchOpportunities,
+    refresh: refreshOpportunities,
     createOpportunity,
   };
 }
@@ -238,9 +259,11 @@ export function useVolunteerApplications(filters?: {
   const filterUserId = filters?.userId;
   const filterStatus = filters?.status;
 
-  const fetchApplications = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
+  const fetchApplications = useCallback(async (silent = false) => {
+    if (!silent) {
+      setIsLoading(true);
+      setError(null);
+    }
     try {
       const data = await volunteersRepository.getApplications({
         opportunityId: filterOpportunityId,
@@ -249,17 +272,25 @@ export function useVolunteerApplications(filters?: {
       });
       setApplications(data);
     } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : "Gagal memuat data pendaftaran relawan"
-      );
+      if (!silent) {
+        setError(
+          err instanceof Error ? err.message : "Gagal memuat data pendaftaran relawan"
+        );
+      }
     } finally {
-      setIsLoading(false);
+      if (!silent) {
+        setIsLoading(false);
+      }
     }
   }, [filterOpportunityId, filterUserId, filterStatus]);
 
   useEffect(() => {
     fetchApplications();
   }, [fetchApplications]);
+
+  useAutoSync(() => fetchApplications(true));
+
+  const refreshApplications = useCallback(() => fetchApplications(false), [fetchApplications]);
 
   const apply = async (dto: CreateVolunteerApplicationDTO) => {
     const created = await volunteersRepository.createApplication(dto);
@@ -287,7 +318,7 @@ export function useVolunteerApplications(filters?: {
     applications,
     isLoading,
     error,
-    refresh: fetchApplications,
+    refresh: refreshApplications,
     apply,
     review,
   };
@@ -306,9 +337,11 @@ export function useVolunteerAssignments(filters?: {
   const filterIncidentId = filters?.incidentId;
   const filterStatus = filters?.status;
 
-  const fetchAssignments = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
+  const fetchAssignments = useCallback(async (silent = false) => {
+    if (!silent) {
+      setIsLoading(true);
+      setError(null);
+    }
     try {
       const data = await volunteersRepository.getAssignments({
         volunteerId: filterVolunteerId,
@@ -317,17 +350,25 @@ export function useVolunteerAssignments(filters?: {
       });
       setAssignments(data);
     } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : "Gagal memuat data penugasan relawan"
-      );
+      if (!silent) {
+        setError(
+          err instanceof Error ? err.message : "Gagal memuat data penugasan relawan"
+        );
+      }
     } finally {
-      setIsLoading(false);
+      if (!silent) {
+        setIsLoading(false);
+      }
     }
   }, [filterVolunteerId, filterIncidentId, filterStatus]);
 
   useEffect(() => {
     fetchAssignments();
   }, [fetchAssignments]);
+
+  useAutoSync(() => fetchAssignments(true));
+
+  const refreshAssignments = useCallback(() => fetchAssignments(false), [fetchAssignments]);
 
   const assign = async (
     dto: AssignVolunteerDTO,
@@ -351,7 +392,7 @@ export function useVolunteerAssignments(filters?: {
     assignments,
     isLoading,
     error,
-    refresh: fetchAssignments,
+    refresh: refreshAssignments,
     assign,
     updateStatus,
   };

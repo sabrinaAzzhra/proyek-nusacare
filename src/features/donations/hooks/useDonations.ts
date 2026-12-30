@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useAutoSync } from "@/lib/hooks/useAutoSync";
 import {
   DonationCampaign,
   DonationCampaignStatus,
@@ -29,9 +30,11 @@ export function useDonationCampaigns(filters?: {
   const filterStatus = filters?.status;
   const filterIncidentId = filters?.incidentId;
 
-  const fetchCampaigns = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
+  const fetchCampaigns = useCallback(async (silent = false) => {
+    if (!silent) {
+      setIsLoading(true);
+      setError(null);
+    }
     try {
       const data = await donationsRepository.getCampaigns({
         status: filterStatus,
@@ -39,17 +42,25 @@ export function useDonationCampaigns(filters?: {
       });
       setCampaigns(data);
     } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : "Gagal memuat kampanye donasi"
-      );
+      if (!silent) {
+        setError(
+          err instanceof Error ? err.message : "Gagal memuat kampanye donasi"
+        );
+      }
     } finally {
-      setIsLoading(false);
+      if (!silent) {
+        setIsLoading(false);
+      }
     }
   }, [filterStatus, filterIncidentId]);
 
   useEffect(() => {
     fetchCampaigns();
   }, [fetchCampaigns]);
+
+  useAutoSync(() => fetchCampaigns(true));
+
+  const refreshCampaigns = useCallback(() => fetchCampaigns(false), [fetchCampaigns]);
 
   const createCampaign = async (
     dto: CreateDonationCampaignDTO,
@@ -103,7 +114,7 @@ export function useDonationCampaigns(filters?: {
     campaigns,
     isLoading,
     error,
-    refresh: fetchCampaigns,
+    refresh: refreshCampaigns,
     createCampaign,
     updateCampaign,
     addCampaignUpdate,
@@ -161,9 +172,11 @@ export function useDonationTransactions(filters?: {
   const filterDonorId = filters?.donorId;
   const filterStatus = filters?.status;
 
-  const fetchTransactions = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
+  const fetchTransactions = useCallback(async (silent = false) => {
+    if (!silent) {
+      setIsLoading(true);
+      setError(null);
+    }
     try {
       const data = await donationsRepository.getTransactions({
         campaignId: filterCampaignId,
@@ -172,17 +185,25 @@ export function useDonationTransactions(filters?: {
       });
       setTransactions(data);
     } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : "Gagal memuat transaksi donasi"
-      );
+      if (!silent) {
+        setError(
+          err instanceof Error ? err.message : "Gagal memuat transaksi donasi"
+        );
+      }
     } finally {
-      setIsLoading(false);
+      if (!silent) {
+        setIsLoading(false);
+      }
     }
   }, [filterCampaignId, filterDonorId, filterStatus]);
 
   useEffect(() => {
     fetchTransactions();
   }, [fetchTransactions]);
+
+  useAutoSync(() => fetchTransactions(true));
+
+  const refreshTransactions = useCallback(() => fetchTransactions(false), [fetchTransactions]);
 
   const verifyTransaction = async (
     transactionId: string,
@@ -204,7 +225,7 @@ export function useDonationTransactions(filters?: {
     transactions,
     isLoading,
     error,
-    refresh: fetchTransactions,
+    refresh: refreshTransactions,
     verifyTransaction,
   };
 }

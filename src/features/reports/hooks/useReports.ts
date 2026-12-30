@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useAutoSync } from "@/lib/hooks/useAutoSync";
 import { DisasterReport, CreateReportDTO, ReportStatus } from "@/types/reports";
 import { reportsRepository } from "../repositories";
 import { useAuth } from "@/lib/auth/AuthContext";
@@ -10,22 +11,32 @@ export function useReports(filterStatus?: ReportStatus | "ALL" | "PENDING") {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchReports = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
+  const fetchReports = useCallback(async (silent = false) => {
+    if (!silent) {
+      setIsLoading(true);
+      setError(null);
+    }
     try {
       const data = await reportsRepository.getAllReports();
       setReports(data);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Gagal memuat daftar laporan");
+      if (!silent) {
+        setError(err instanceof Error ? err.message : "Gagal memuat daftar laporan");
+      }
     } finally {
-      setIsLoading(false);
+      if (!silent) {
+        setIsLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
     fetchReports();
   }, [fetchReports]);
+
+  useAutoSync(() => fetchReports(true));
+
+  const refreshReports = useCallback(() => fetchReports(false), [fetchReports]);
 
   const filteredReports = reports.filter((report) => {
     if (!filterStatus || filterStatus === "ALL") return true;
@@ -40,7 +51,7 @@ export function useReports(filterStatus?: ReportStatus | "ALL" | "PENDING") {
     allReports: reports,
     isLoading,
     error,
-    refresh: fetchReports,
+    refresh: refreshReports,
   };
 }
 
@@ -49,10 +60,12 @@ export function useReportDetail(id: string) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchDetail = useCallback(async () => {
+  const fetchDetail = useCallback(async (silent = false) => {
     if (!id) return;
-    setIsLoading(true);
-    setError(null);
+    if (!silent) {
+      setIsLoading(true);
+      setError(null);
+    }
     try {
       const data = await reportsRepository.getReportById(id);
       if (!data) {
@@ -60,9 +73,13 @@ export function useReportDetail(id: string) {
       }
       setReport(data);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Gagal memuat detail laporan");
+      if (!silent) {
+        setError(err instanceof Error ? err.message : "Gagal memuat detail laporan");
+      }
     } finally {
-      setIsLoading(false);
+      if (!silent) {
+        setIsLoading(false);
+      }
     }
   }, [id]);
 
@@ -70,11 +87,15 @@ export function useReportDetail(id: string) {
     fetchDetail();
   }, [fetchDetail]);
 
+  useAutoSync(() => fetchDetail(true), { enabled: Boolean(id) });
+
+  const refreshDetail = useCallback(() => fetchDetail(false), [fetchDetail]);
+
   return {
     report,
     isLoading,
     error,
-    refresh: fetchDetail,
+    refresh: refreshDetail,
   };
 }
 
