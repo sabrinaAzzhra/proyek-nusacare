@@ -40,13 +40,13 @@ export default function PublicForumPostDetailPage() {
 
         {isGuest ? (
           <Link href={loginRedirectHref}>
-            <Button variant="gradient" size="sm" leftIcon={<LogIn className="h-3.5 w-3.5" />}>
+            <Button variant="secondary" size="sm" leftIcon={<LogIn className="h-3.5 w-3.5" />}>
               Masuk untuk Berkomentar
             </Button>
           </Link>
         ) : (
           <Link href={`/app/forum/${id}`}>
-            <Button variant="primary" size="sm">
+            <Button variant="secondary" size="sm">
               Buka di Mode Terautentikasi
             </Button>
           </Link>

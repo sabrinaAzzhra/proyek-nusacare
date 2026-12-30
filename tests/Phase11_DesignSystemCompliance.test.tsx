@@ -56,9 +56,9 @@ describe("PHASE 11 — DESIGN SYSTEM COMPLIANCE AUDIT", () => {
       expect(tailwindConfig).toContain('"#E83E8C"');
     });
 
-    it("1.2 Primary Blue token is #3B82F6", () => {
-      expect(globalsCss).toContain("--nc-blue-500: #3b82f6");
-      expect(tailwindConfig).toContain('"#3B82F6"');
+    it("1.2 Primary Blue token is #3478F6", () => {
+      expect(globalsCss).toContain("--nc-blue-500: #3478f6");
+      expect(tailwindConfig).toContain('"#3478F6"');
     });
 
     it("1.3 Purple token is #A855F7", () => {
@@ -76,7 +76,7 @@ describe("PHASE 11 — DESIGN SYSTEM COMPLIANCE AUDIT", () => {
     });
 
     it("1.5 Neutral palette contains all canonical neutral tokens", () => {
-      expect(globalsCss).toContain("--nc-bg: #f8fafc");
+      expect(globalsCss).toContain("--nc-bg: #f4f7fb");
       expect(globalsCss).toContain("--nc-surface: #ffffff");
       expect(globalsCss).toContain("--nc-border: #e2e8f0");
       expect(globalsCss).toContain("--nc-navy: #172554");
@@ -415,7 +415,7 @@ describe("PHASE 11 — DESIGN SYSTEM COMPLIANCE AUDIT", () => {
 
     it("4.3 Focus state is defined using :focus-visible with accessible ring", () => {
       expect(globalsCss).toContain(":focus-visible");
-      expect(globalsCss).toContain("box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.16)");
+      expect(globalsCss).toContain("box-shadow: 0 0 0 4px rgba(52, 120, 246, 0.2)");
     });
 
     it("4.4 Page and Drawer transitions use standard cubic-bezier timing", () => {

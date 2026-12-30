@@ -42,17 +42,18 @@ export function Navbar() {
         </Link>
 
         {/* Desktop Navigation Links */}
-        <nav aria-label="Navigasi Utama Desktop" className="hidden md:flex items-center space-x-1">
+        <nav aria-label="Navigasi Utama Desktop" className="hidden md:flex items-center gap-1">
           {PUBLIC_NAV_ITEMS.map((item) => {
-            const isActive = pathname === item.href;
+            const isActive =
+              item.href === "/" ? pathname === "/" : pathname?.startsWith(item.href);
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "rounded-lg px-3.5 py-2 text-body-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nc-blue-500",
+                  "relative rounded-lg px-3.5 py-2 text-body-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nc-blue-500",
                   isActive
-                    ? "bg-nc-bg text-nc-pink-500 font-bold"
+                    ? "bg-nc-blue-50/90 text-nc-navy font-bold after:absolute after:bottom-0.5 after:left-3.5 after:right-3.5 after:h-0.5 after:rounded-full after:bg-nc-blue-500"
                     : "text-nc-slate hover:bg-nc-bg hover:text-nc-navy"
                 )}
               >
@@ -63,10 +64,12 @@ export function Navbar() {
         </nav>
 
         {/* Right Section: Role Quick Switcher, Auth CTA & Mobile Hamburger */}
-        <div className="flex items-center gap-3">
-          {/* Quick Role Switcher for Development & Foundation Testing */}
-          {process.env.NODE_ENV !== "production" && (
-            <div className="hidden sm:flex items-center gap-1.5 rounded-lg border border-nc-border bg-nc-bg p-1 text-caption">
+        <div className="flex items-center gap-2.5">
+          {/* Quick Role Switcher strictly hidden in production or when disabled */}
+          {process.env.NODE_ENV !== "production" &&
+            process.env.NEXT_PUBLIC_ENV !== "production" &&
+            process.env.NEXT_PUBLIC_ENABLE_ROLE_TEST_PANEL === "true" && (
+            <div className="hidden xl:flex items-center gap-1 rounded-lg border border-nc-border bg-nc-bg p-1 text-caption">
               <span className="px-2 text-nc-gray font-medium">Dev QA:</span>
               {(["guest", "user", "officer", "partner", "admin"] as Role[]).map((r) => (
                 <button
@@ -110,7 +113,7 @@ export function Navbar() {
                 </Button>
               </Link>
               <Link href="/register" tabIndex={-1}>
-                <Button variant="gradient" size="sm">
+                <Button variant="secondary" size="sm">
                   Daftar
                 </Button>
               </Link>
@@ -175,7 +178,8 @@ export function Navbar() {
         >
           <nav aria-label="Navigasi Menu Mobile" className="flex flex-col space-y-1">
             {PUBLIC_NAV_ITEMS.map((item) => {
-              const isActive = pathname === item.href;
+              const isActive =
+                item.href === "/" ? pathname === "/" : pathname?.startsWith(item.href);
               return (
                 <Link
                   key={item.href}
@@ -184,7 +188,7 @@ export function Navbar() {
                   className={cn(
                     "flex items-center rounded-xl px-4 py-3 text-body-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nc-blue-500",
                     isActive
-                      ? "bg-nc-bg text-nc-pink-500 font-bold"
+                      ? "bg-nc-blue-50 text-nc-navy font-bold border border-nc-blue-200/70"
                       : "text-nc-slate hover:bg-nc-bg hover:text-nc-navy"
                   )}
                 >
@@ -202,24 +206,42 @@ export function Navbar() {
                     </Button>
                   </Link>
                   <Link href="/register" onClick={() => setIsMobileMenuOpen(false)}>
-                    <Button variant="gradient" size="sm" className="w-full">
+                    <Button variant="secondary" size="sm" className="w-full">
                       Daftar
                     </Button>
                   </Link>
                 </div>
               ) : (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full"
-                  onClick={() => {
-                    setIsMobileMenuOpen(false);
-                    logout();
-                    router.push("/");
-                  }}
-                >
-                  Keluar
-                </Button>
+                <div className="grid grid-cols-2 gap-2">
+                  <Link
+                    href={
+                      role === "officer"
+                        ? "/officer"
+                        : role === "partner"
+                        ? "/partner"
+                        : role === "admin"
+                        ? "/admin"
+                        : "/app"
+                    }
+                    onClick={() => setIsMobileMenuOpen(false)}
+                  >
+                    <Button variant="secondary" size="sm" className="w-full">
+                      Dashboard
+                    </Button>
+                  </Link>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full"
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      logout();
+                      router.push("/");
+                    }}
+                  >
+                    Keluar
+                  </Button>
+                </div>
               )}
             </div>
           </nav>

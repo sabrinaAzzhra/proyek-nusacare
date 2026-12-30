@@ -161,15 +161,31 @@ export const STORAGE_KEYS = {
 
 export type AppNotification = NotificationItem;
 
-export function getDefaultDisasterImage(disasterType?: string): string {
-  const dt = (disasterType || "").toLowerCase();
-  if (dt.includes("banjir")) return "https://images.unsplash.com/photo-1547683905-f686c993aae5?auto=format&fit=crop&w=800&q=80";
-  if (dt.includes("gempa")) return "https://images.unsplash.com/photo-1584467735871-8e85353a8413?auto=format&fit=crop&w=800&q=80";
-  if (dt.includes("longsor")) return "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80";
-  if (dt.includes("kebakaran") || dt.includes("hutan")) return "https://images.unsplash.com/photo-1527482797697-8795b05a13fe?auto=format&fit=crop&w=800&q=80";
-  if (dt.includes("tsunami")) return "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80";
-  if (dt.includes("angin") || dt.includes("cuaca") || dt.includes("puting")) return "https://images.unsplash.com/photo-1527482797697-8795b05a13fe?auto=format&fit=crop&w=800&q=80";
-  return "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=800&q=80";
+export function getDefaultDisasterImage(disasterType?: string, seedHint?: string): string {
+  const combined = `${disasterType || ""} ${seedHint || ""}`.toLowerCase();
+  if (combined.includes("longsor") || combined.includes("medis") || combined.includes("camp-02")) {
+    return "/images/covers/landslide-bnpb.jpg";
+  }
+  if (combined.includes("relawan") || combined.includes("dapur") || combined.includes("vcamp")) {
+    return "/images/covers/volunteer-action.jpg";
+  }
+  if (combined.includes("bandang") || combined.includes("pangan") || combined.includes("gempa") || combined.includes("camp-03")) {
+    return "/images/covers/community-relief.jpg";
+  }
+  if (combined.includes("banjir") || combined.includes("camp-01")) {
+    return "/images/covers/flood-relief.jpg";
+  }
+  const pool = [
+    "/images/covers/flood-relief.jpg",
+    "/images/covers/landslide-bnpb.jpg",
+    "/images/covers/community-relief.jpg",
+    "/images/covers/volunteer-action.jpg",
+  ];
+  let hash = 0;
+  for (let i = 0; i < combined.length; i++) {
+    hash = (hash * 31 + combined.charCodeAt(i)) >>> 0;
+  }
+  return pool[hash % pool.length];
 }
 
 // Initial Seed Data

@@ -6,7 +6,7 @@ export interface ProgressProps extends React.HTMLAttributes<HTMLDivElement> {
   max?: number;
   label?: string;
   showValue?: boolean;
-  variant?: "primary" | "gradient" | "success" | "warning";
+  variant?: "primary" | "blue" | "gradient" | "success" | "warning";
   size?: "sm" | "md" | "lg";
 }
 
@@ -30,6 +30,7 @@ export function Progress({
 
   const variantFills = {
     primary: "bg-nc-pink-500",
+    blue: "bg-nc-blue-500",
     gradient: "bg-nc-gradient",
     success: "bg-nc-success",
     warning: "bg-nc-warning",

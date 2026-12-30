@@ -10,7 +10,7 @@
   --nc-pink-500: #e83e8c;
   --nc-pink-600: #d92e7d;
   --nc-pink-700: #be185d;
-  --nc-blue-500: #3b82f6;
+  --nc-blue-500: #3478f6;
   --nc-blue-600: #2563eb;
   --nc-blue-700: #1d4ed8;
   --nc-purple-500: #a855f7;
@@ -18,7 +18,7 @@
   --nc-purple-700: #7e22ce;
 
   /* Neutrals */
-  --nc-bg: #f8fafc;
+  --nc-bg: #f4f7fb;
   --nc-surface: #ffffff;
   --nc-border: #e2e8f0;
   --nc-navy: #172554;
@@ -155,10 +155,15 @@
   }
 }
 
-/* Accessibility: Focus-visible standard */
+/* Accessibility & Browser Surface Polish */
+::selection {
+  background-color: rgba(52, 120, 246, 0.16);
+  color: #172554;
+}
+
 :focus-visible {
   outline: none;
-  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.16);
+  box-shadow: 0 0 0 4px rgba(52, 120, 246, 0.2);
 }
 
 /* Micro-animations and custom transitions */

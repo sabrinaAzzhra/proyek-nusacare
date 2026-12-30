@@ -67,7 +67,11 @@ export function CampaignDetailView({
     fundSummary?.usedAmount ?? usages.reduce((sum, u) => sum + u.amount, 0);
   const availableUnallocated = Math.max(0, collected - allocated);
 
-  const bannerImage = campaign.imageUrl || getDefaultDisasterImage(campaign.disasterType);
+  const fallbackImage = getDefaultDisasterImage(
+    campaign.disasterType,
+    `${campaign.id} ${campaign.title} ${campaign.location || ""}`
+  );
+  const bannerImage = campaign.imageUrl || fallbackImage;
   const disasterLabel = campaign.disasterType || campaign.category || "Tanggap Darurat";
   const locationLabel = campaign.location || campaign.incidentTitle;
   const needsList = campaign.needsBreakdown || [];
@@ -160,9 +164,8 @@ export function CampaignDetailView({
             alt={campaign.title}
             onError={(e) => {
               const target = e.currentTarget as HTMLImageElement;
-              const fallback = getDefaultDisasterImage(campaign.disasterType);
-              if (target.src !== fallback) {
-                target.src = fallback;
+              if (target.src !== fallbackImage) {
+                target.src = fallbackImage;
               }
             }}
             className="h-full w-full object-cover"

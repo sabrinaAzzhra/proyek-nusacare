@@ -454,9 +454,9 @@ describe("PHASE 13 — ACCESSIBILITY AUDIT (15/15 CHECKLIST ITEMS)", () => {
       const config = fs.readFileSync(tailwindConfigPath, "utf-8");
 
       expect(config).toContain("#E83E8C"); // Canonical Pink
-      expect(config).toContain("#3B82F6"); // Canonical Blue
+      expect(config).toContain("#3478F6"); // Canonical Blue
       expect(config).toContain("#A855F7"); // Canonical Purple
-      expect(config).toContain("#F8FAFC"); // Canonical Background
+      expect(config).toContain("#F4F7FB"); // Canonical Background
       expect(config).toContain("#E2E8F0"); // Canonical Border
     });
   });

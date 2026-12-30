@@ -9,7 +9,8 @@ import { ForumPostCard } from "@/features/forum/components/ForumPostCard";
 import { ForumCategory } from "@/types/forum";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/feedback/EmptyState";
+import { Pagination } from "@/components/ui/Pagination";
 import { MessagesSquare, LogIn, Lock } from "lucide-react";
 
 const CATEGORIES: { label: string; value: ForumCategory | "ALL" }[] = [
@@ -21,6 +22,8 @@ const CATEGORIES: { label: string; value: ForumCategory | "ALL" }[] = [
   { label: "Diskusi Umum", value: "DISKUSI_UMUM" },
 ];
 
+const PAGE_SIZE = 8;
+
 export default function PublicForumPage() {
   const router = useRouter();
   const { isAuthenticated, role } = useAuth();
@@ -28,41 +31,45 @@ export default function PublicForumPage() {
   const { posts, isLoading } = useForumPosts();
   const [selectedCategory, setSelectedCategory] = useState<ForumCategory | "ALL">("ALL");
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
 
   const filteredPosts = (posts || []).filter((p) => {
     if (selectedCategory !== "ALL" && p.category !== selectedCategory) return false;
     if (search.trim()) {
-      const q = search.toLowerCase();
+      const q = search.trim().toLowerCase();
       return (
         (p.title || "").toLowerCase().includes(q) ||
         (p.content || "").toLowerCase().includes(q) ||
-        (p.authorName || "").toLowerCase().includes(q)
+        (p.authorName || "").toLowerCase().includes(q) ||
+        (p.incidentTitle || "").toLowerCase().includes(q)
       );
     }
     return true;
   });
 
+  const totalPages = Math.max(1, Math.ceil(filteredPosts.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedPosts = filteredPosts.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE
+  );
+
   return (
-    <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6 text-left">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-nc-border pb-5">
-        <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-nc-purple-50 px-3 py-1 text-caption font-bold text-nc-purple-700 mb-2">
-            <MessagesSquare className="h-3.5 w-3.5" />
-            <span>Forum Komunitas Warga</span>
-          </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-nc-navy">
-            Ruang Diskusi & Edukasi Kebencanaan
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-nc-border pb-6">
+        <div className="space-y-2 max-w-xl">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-nc-navy tracking-tight">
+            Ruang Diskusi &amp; Edukasi Kebencanaan
           </h1>
-          <p className="text-xs sm:text-body-sm text-nc-gray mt-1 max-w-xl">
-            Berbagi pengalaman, tips kesiapsiagaan, dan informasi mitigasi bencana bersama seluruh masyarakat.
+          <p className="text-body-sm text-nc-gray leading-relaxed">
+            Berbagi pengalaman, panduan rute evakuasi, tips kesiapsiagaan, dan informasi situasi bersama warga serta petugas lapangan.
           </p>
         </div>
 
-        {/* Guest Action Prompt */}
-        <div className="flex items-center gap-2">
+        <div className="shrink-0">
           <Link href={isGuest ? "/login?reason=forum_interaction&next=/app/forum" : "/app/forum"}>
-            <Button variant="gradient" size="sm" leftIcon={<LogIn className="h-4 w-4" />}>
+            <Button variant="secondary" size="sm" leftIcon={<LogIn className="h-4 w-4" />}>
               {isGuest ? "Masuk untuk Ikut Diskusi" : "Buat Diskusi di Forum"}
             </Button>
           </Link>
@@ -70,42 +77,58 @@ export default function PublicForumPage() {
       </div>
 
       {/* Guest Read-Only Info Notice */}
-      <div className="flex items-center gap-2.5 rounded-xl border border-blue-200 bg-blue-50/70 p-3.5 text-xs text-nc-blue-900">
-        <Lock className="h-4 w-4 shrink-0 text-nc-blue-600" />
-        <p>
-          Anda sedang mengakses forum dalam <strong>mode baca (Guest)</strong>. Silakan{" "}
-          <Link href="/login" className="underline font-bold text-nc-blue-700">
-            masuk ke akun
-          </Link>{" "}
-          atau{" "}
-          <Link href="/register" className="underline font-bold text-nc-blue-700">
-            daftar
-          </Link>{" "}
-          untuk membuat topik baru atau memberikan komentar.
-        </p>
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-        <div className="flex-1">
-          <SearchInput
-            placeholder="Cari topik diskusi..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onClear={() => setSearch("")}
-          />
+      {isGuest && (
+        <div className="flex items-start sm:items-center gap-2.5 rounded-xl border border-nc-blue-200 bg-nc-surface p-3.5 text-xs text-nc-slate shadow-nc-sm">
+          <Lock className="h-4 w-4 shrink-0 text-nc-blue-500 mt-0.5 sm:mt-0" aria-hidden="true" />
+          <p>
+            Anda sedang mengakses forum dalam <strong className="text-nc-navy">mode baca (Guest)</strong>. Silakan{" "}
+            <Link href="/login?reason=forum_interaction&next=/app/forum" className="underline font-bold text-nc-blue-600">
+              masuk ke akun
+            </Link>{" "}
+            atau{" "}
+            <Link href="/register" className="underline font-bold text-nc-blue-600">
+              daftar
+            </Link>{" "}
+            untuk membuat topik baru atau memberikan komentar.
+          </p>
         </div>
-        {/* Category Filter Chips / Select */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+      )}
+
+      {/* Search & Category Filter Controls (Structured so placeholder never truncates) */}
+      <div className="space-y-3 rounded-card border border-nc-border bg-nc-surface p-4 shadow-nc-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="w-full sm:max-w-md">
+            <SearchInput
+              placeholder="Cari topik diskusi, insiden, atau penulis..."
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              onClear={() => {
+                setSearch("");
+                setPage(1);
+              }}
+            />
+          </div>
+          <span className="text-xs font-medium text-nc-gray tabular-nums shrink-0">
+            Menampilkan <strong className="text-nc-navy">{filteredPosts.length}</strong> topik
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap">
           {CATEGORIES.map((cat) => (
             <button
               key={cat.value}
               type="button"
-              onClick={() => setSelectedCategory(cat.value)}
-              className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+              onClick={() => {
+                setSelectedCategory(cat.value);
+                setPage(1);
+              }}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors ${
                 selectedCategory === cat.value
-                  ? "bg-nc-navy text-white shadow-xs"
-                  : "bg-nc-surface border border-nc-border text-nc-gray hover:text-nc-navy"
+                  ? "bg-nc-navy text-white shadow-nc-sm"
+                  : "bg-nc-bg border border-nc-border text-nc-slate hover:border-nc-blue-500/50 hover:text-nc-navy"
               }`}
             >
               {cat.label}
@@ -118,32 +141,56 @@ export default function PublicForumPage() {
       {isLoading ? (
         <div className="space-y-4">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-32 rounded-2xl bg-nc-navy/5 animate-pulse" />
+            <div key={i} className="h-36 rounded-card border border-nc-border bg-nc-surface p-6 animate-pulse space-y-3">
+              <div className="h-4 w-32 rounded bg-nc-border/50" />
+              <div className="h-5 w-2/3 rounded bg-nc-border/50" />
+              <div className="h-4 w-full rounded bg-nc-border/40" />
+            </div>
           ))}
         </div>
       ) : filteredPosts.length === 0 ? (
-        <Card className="border border-dashed border-nc-border p-12 text-center text-xs text-nc-gray">
-          <MessagesSquare className="mx-auto mb-3 h-8 w-8 text-nc-gray/30" />
-          <p className="font-semibold text-nc-navy text-sm">Tidak ada topik diskusi ditemukan</p>
-          <p className="mt-1">Pilih kategori lain atau sesuaikan pencarian Anda.</p>
-        </Card>
+        <EmptyState
+          icon={MessagesSquare}
+          title="Tidak ada topik diskusi ditemukan"
+          description="Pilih kategori lain atau sesuaikan kata kunci pencarian Anda."
+          actionText={search || selectedCategory !== "ALL" ? "Reset Filter" : undefined}
+          onAction={
+            search || selectedCategory !== "ALL"
+              ? () => {
+                  setSearch("");
+                  setSelectedCategory("ALL");
+                  setPage(1);
+                }
+              : undefined
+          }
+        />
       ) : (
-        <div className="space-y-4">
-          {filteredPosts.map((post) => (
-            <ForumPostCard
-              key={post.id}
-              post={post}
-              onOpenDetail={(p) => router.push(`/forum/${p.id}`)}
-              onReport={() =>
-                router.push(
-                  isGuest
-                    ? `/login?reason=forum_interaction&next=${encodeURIComponent(`/forum/${post.id}`)}`
-                    : `/app/forum/${post.id}`
-                )
-              }
-            />
-          ))}
-        </div>
+        <>
+          <div className="space-y-4">
+            {paginatedPosts.map((post) => (
+              <ForumPostCard
+                key={post.id}
+                post={post}
+                onOpenDetail={(p) => router.push(`/forum/${p.id}`)}
+                onReport={() =>
+                  router.push(
+                    isGuest
+                      ? `/login?reason=forum_interaction&next=${encodeURIComponent(`/forum/${post.id}`)}`
+                      : `/app/forum/${post.id}`
+                  )
+                }
+              />
+            ))}
+          </div>
+
+          <Pagination
+            currentPage={safePage}
+            totalPages={totalPages}
+            totalItems={filteredPosts.length}
+            pageSize={PAGE_SIZE}
+            onPageChange={setPage}
+          />
+        </>
       )}
     </div>
   );

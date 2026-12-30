@@ -1456,7 +1456,7 @@ export function MapContainer({
 
       {/* Live BMKG Severely Impacted Area Indicator Badge */}
       {!isListView && activeRegionId === "bmkg_severe" && (
-        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-10 hidden sm:flex items-center gap-2 rounded-full border border-rose-500/40 bg-rose-950/85 px-3.5 py-1 text-xs text-white shadow-lg backdrop-blur-md animate-in fade-in slide-in-from-top-2 pointer-events-none">
+        <div className="absolute top-16 right-4 z-10 hidden sm:flex items-center gap-2 rounded-full border border-rose-400/40 bg-nc-navy/90 px-3.5 py-1.5 text-xs text-white shadow-nc-md backdrop-blur-md pointer-events-none">
           <span className="flex h-2 w-2 rounded-full bg-rose-500 animate-ping" />
           <span className="text-[11px]">Fokus Wilayah Terdampak BMKG: <strong className="text-white font-bold">{bmkgSevereRegion.fullLabel}</strong></span>
         </div>
@@ -1464,7 +1464,7 @@ export function MapContainer({
 
       {/* Live Map Attribution & Real-time GPS Coordinates Bar */}
       {!isListView && (
-        <div className="absolute left-4 top-20 z-10 hidden lg:flex items-center gap-2 rounded-lg bg-nc-surface/85 px-2.5 py-1 text-[10px] text-nc-gray shadow-xs backdrop-blur-xs border border-nc-border/60">
+        <div className="absolute left-4 bottom-20 z-10 hidden lg:flex items-center gap-2 rounded-lg bg-nc-surface/90 px-2.5 py-1 text-[10px] text-nc-gray shadow-xs backdrop-blur-xs border border-nc-border/70">
           <span className="font-semibold text-nc-navy">Google Maps Spatial Tiles</span>
           <span>•</span>
           <span>

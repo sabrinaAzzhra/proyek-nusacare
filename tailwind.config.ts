@@ -10,18 +10,18 @@ const config: Config = {
     extend: {
       colors: {
         primary: {
-          DEFAULT: "#2563EB",
-          hover: "#1D4ED8",
+          DEFAULT: "#3478F6",
+          hover: "#2563EB",
           foreground: "#FFFFFF",
           50: "#EFF6FF",
           100: "#DBEAFE",
           200: "#BFDBFE",
-          500: "#3B82F6",
+          500: "#3478F6",
           600: "#2563EB",
           700: "#1D4ED8",
         },
         nc: {
-          primary: "#2563EB",
+          primary: "#3478F6",
           pink: {
             50: "#FDF2F8",
             100: "#FCE7F3",
@@ -34,7 +34,7 @@ const config: Config = {
             50: "#EFF6FF",
             100: "#DBEAFE",
             200: "#BFDBFE",
-            500: "#3B82F6",
+            500: "#3478F6",
             600: "#2563EB",
             700: "#1D4ED8",
           },
@@ -46,7 +46,7 @@ const config: Config = {
             600: "#9333EA",
             700: "#7E22CE",
           },
-          bg: "#F8FAFC",
+          bg: "#F4F7FB",
           surface: "#FFFFFF",
           border: "#E2E8F0",
           navy: "#172554",

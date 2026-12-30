@@ -48,8 +48,11 @@ export function VolunteerActivityDetailView({
     campaign.opportunities?.[0]?.location ||
     campaign.incidentTitle ||
     "Wilayah Operasional NusaCare";
-  const bannerImage =
-    campaign.imageUrl || getDefaultDisasterImage(campaign.disasterType);
+  const fallbackImage = getDefaultDisasterImage(
+    campaign.disasterType,
+    `relawan ${campaign.id} ${campaign.title}`
+  );
+  const bannerImage = campaign.imageUrl || fallbackImage;
 
   const allSkills = Array.from(
     new Set((campaign.opportunities || []).flatMap((o) => o.requiredSkills || []))
@@ -101,9 +104,8 @@ export function VolunteerActivityDetailView({
             alt={campaign.title}
             onError={(e) => {
               const target = e.currentTarget as HTMLImageElement;
-              const fallback = getDefaultDisasterImage(campaign.disasterType);
-              if (target.src !== fallback) {
-                target.src = fallback;
+              if (target.src !== fallbackImage) {
+                target.src = fallbackImage;
               }
             }}
             className="h-full w-full object-cover"
