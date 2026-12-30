@@ -27,6 +27,29 @@ export async function POST(req: Request) {
     }
 
     const normalizedEmail = email.trim().toLowerCase();
+    const emailDomain = normalizedEmail.split("@")[1] || "";
+    const typoDomainMap: Record<string, string> = {
+      "gmail.coom": "gmail.com",
+      "gmail.con": "gmail.com",
+      "gmail.cm": "gmail.com",
+      "gmai.com": "gmail.com",
+      "gmal.com": "gmail.com",
+      "gamil.com": "gmail.com",
+      "gmial.com": "gmail.com",
+      "yaho.com": "yahoo.com",
+      "yahoo.coom": "yahoo.com",
+      "yahoo.con": "yahoo.com",
+      "outlok.com": "outlook.com",
+    };
+    if (typoDomainMap[emailDomain]) {
+      return apiCorsJson(
+        {
+          success: false,
+          message: `Domain email "${emailDomain}" tampak salah ketik. Maksud Anda "@${typoDomainMap[emailDomain]}"?`,
+        },
+        400
+      );
+    }
 
     // Check if user is already ACTIVE in MySQL database
     try {
